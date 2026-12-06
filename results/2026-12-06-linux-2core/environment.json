@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-06",
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_count": 2,
+  "python": "3.13.18",
+  "packages": {
+    "pytensor": "3.4.0+157.g3a6f3fe06",
+    "pytensor-llvm": "0.1.0",
+    "pymc": "0+untagged.1.g2175bce",
+    "numba": "0.68.1",
+    "jax": "0.12.1",
+    "jaxlib": "0.12.1",
+    "tfp-nightly": "0.26.0.dev20261206",
+    "bridgestan": "2.9.0",
+    "stanli": "0.34.0",
+    "numpy": "2.5.5"
+  },
+  "commits": {
+    "pytensor (PR #2626)": "3a6f3fe06b1366793e4fdf813c7972878ee17ea5",
+    "pymc": "2175bce566b50d3a451e542505103f4e1fb97102",
+    "pymc-model-catalogue": "4794596181b2971a2a010a407fe1bac851cf50b5",
+    "bridgestan": "0805ef0bc31c7c2945beeb1c418bb2d500cc38fe"
+  },
+  "notes": "Cloud VM, 2 cores, 7 GB RAM. LLVM ran with its defaults (parallel loops off). Runs of large models vary by about +-40% between repetitions on this machine."
+}

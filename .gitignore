@@ -1,0 +1,5 @@
+.pixi/
+vendor/
+__pycache__/
+*.pyc
+results/*/logs/

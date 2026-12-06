@@ -1,0 +1,48 @@
+[workspace]
+name = "llvm-backend-bench"
+description = "Benchmarks of PyTensor's LLVM backend (pymc-devs/pytensor#2626) against numba, JAX, Stan and stanli"
+channels = ["conda-forge"]
+# only tested on linux-64; other platforms may work (see the README)
+platforms = ["linux-64"]
+
+[tasks]
+setup = { cmd = "python -m bench.setup_vendor", description = "fetch the model catalogue and BridgeStan, build BridgeStan" }
+bench = { cmd = "python -m bench.run", description = "run the benchmark (see --help)" }
+report = { cmd = "python -m bench.report", description = "summarize a results directory" }
+
+[dependencies]
+python = "3.13.*"
+pip = "*"
+git = "*"
+# to build pytensor-llvm (Rust + LLVM 23.1)
+compilers = "*"
+rust = ">=1.85"
+maturin = ">=1.5"
+llvmdev = "23.1.*"
+libllvm23 = "*"
+zlib = "*"
+libxml2-devel = "*"
+zstd = "*"
+libffi = "*"
+ncurses = "*"
+# backends
+numba = "0.68.*"
+cmdstan = "2.40.*"   # for stanc; BridgeStan's sources come from `pixi run setup`
+make = "*"
+
+[pypi-dependencies]
+# the LLVM backend: the head of pymc-devs/pytensor#2626 at the time of the benchmark
+pytensor = { git = "https://github.com/aseyboldt/pytensor", rev = "3a6f3fe06b1366793e4fdf813c7972878ee17ea5" }
+pytensor-llvm = { git = "https://github.com/aseyboldt/pytensor", rev = "3a6f3fe06b1366793e4fdf813c7972878ee17ea5", subdirectory = "rust/pytensor-llvm" }
+pymc = { git = "https://github.com/pymc-devs/pymc", rev = "2175bce566b50d3a451e542505103f4e1fb97102" }
+jax = "==0.12.1"
+# PyTensor's JAX backend implements the Bessel function `ive` through TFP;
+# the stable release doesn't support JAX 0.12
+tfp-nightly = "*"
+bridgestan = "==2.9.0"
+stanli = "==0.34.0"
+
+[pypi-options]
+# pytensor installed from a git commit has no version (it comes from git tags), so
+# pymc's `pytensor>=3.4,<3.5` would reject it: make pymc take the pinned commit
+dependency-overrides = { pytensor = { git = "https://github.com/aseyboldt/pytensor", rev = "3a6f3fe06b1366793e4fdf813c7972878ee17ea5" } }
