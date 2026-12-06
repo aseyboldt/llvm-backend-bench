@@ -22,5 +22,5 @@
     "pymc-model-catalogue": "4794596181b2971a2a010a407fe1bac851cf50b5",
     "bridgestan": "0805ef0bc31c7c2945beeb1c418bb2d500cc38fe"
   },
-  "notes": "Cloud VM, 2 cores, 7 GB RAM. LLVM ran with its defaults (parallel loops off). Runs of large models vary by about +-40% between repetitions on this machine."
+  "notes": "Cloud VM, 2 cores, 7 GB RAM. LLVM ran with its defaults (parallel loops off). Runs of large models vary by about +-40% between repetitions on this machine. The LLVM linker ran with input_layout='any' (the harness now uses 'c')."
 }

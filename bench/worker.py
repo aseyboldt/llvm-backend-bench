@@ -9,7 +9,9 @@ Backends:
 
 * LLVM, NUMBA, JAX: PyTensor modes. The log density and its gradient are compiled as
   a function of one flat vector, the way the catalogue's `build_logp_fn` does, from the
-  frozen model (`freeze_dims_and_data`: data and dims are constants).
+  frozen model (`freeze_dims_and_data`: data and dims are constants, so the flat vector
+  is the function's only input, which is checked). LLVM runs with
+  `input_layout="c"`: generated code may assume that vector is contiguous.
 * STAN: the Stan program compiled with BridgeStan (`log_density_gradient`).
 * STANLI: the Stan program built with stanli (`log_prob_grad`).
 
@@ -84,6 +86,17 @@ def build_pymc_model(spec):
     return freeze_dims_and_data(model), initial_point
 
 
+def compile_mode(backend: str):
+    """The PyTensor mode for `backend`. LLVM may assume C-contiguous inputs: the one
+    input is the flat parameter vector, which the caller (here, or a sampler like
+    nutpie) always passes contiguous."""
+    from pytensor.compile.mode import get_mode
+
+    if backend == "LLVM":
+        return get_mode("LLVM").clone(link_kwargs={"input_layout": "c"})
+    return backend
+
+
 def run_pytensor(backend, model, point_a, x_b) -> dict:
     import pytensor.tensor as pt
     from pymc.pytensorf import compile as pymc_compile
@@ -96,15 +109,19 @@ def run_pytensor(backend, model, point_a, x_b) -> dict:
     outputs, flat = join_nonshared_inputs(point=point_a, outputs=[logp, dlogp], inputs=value_vars)
 
     start = time.perf_counter()
-    fn = pymc_compile([flat], outputs, mode=backend)
+    fn = pymc_compile([flat], outputs, mode=compile_mode(backend))
     fn.trust_input = True
     compiled = time.perf_counter()
     out = fn(x_b)
     first_call = time.perf_counter()
 
-    # the compiled function itself: the flat vector, then shared variables' values
+    # the model is frozen: data are constants, so the flat vector is the only input
+    n_inputs = len(fn.maker.fgraph.inputs)
+    assert n_inputs == 1, f"expected the flat vector as the only input, got {n_inputs}"
+    if backend == "LLVM":
+        assert fn.maker.linker.input_layout == "c"
     jit_fn = fn.vm.jit_fn
-    args = [x_b] + [fn.input_storage[i].data for i in range(1, len(fn.maker.fgraph.inputs))]
+    args = [np.ascontiguousarray(x_b)]
     if backend == "JAX":
         import jax
 

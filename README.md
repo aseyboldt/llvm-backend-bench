@@ -32,6 +32,8 @@ Things to know when reading them:
 * Compile times are cold: every run is a fresh process with empty PyTensor and numba
   caches. Stan's leave out building BridgeStan itself, which happens once.
 * LLVM ran with its defaults (parallel loops off); JAX uses both cores where XLA wants.
+  These results predate `input_layout="c"`: LLVM ran with `input_layout="any"`. With
+  one flat input vector the difference should be small, but it hasn't been rerun.
 * On that machine, repeated runs of the large models vary by about ±40%; the geometric
   means are steadier than any single ratio.
 * births_hsgp is the one model where LLVM falls back to numba (for the Bessel function
@@ -73,7 +75,10 @@ For every (model, backend) pair, in a fresh process (`bench/worker.py`):
 
 * **PyTensor backends** compile the log density and its gradient as a function of one
   flat vector of unconstrained parameters, the way the catalogue's `build_logp_fn` (and
-  so nutpie) does, from the model with data and dims frozen into constants.
+  so nutpie) does, from the model with data and dims frozen into constants
+  (`freeze_dims_and_data`); the worker checks that the flat vector is the only input.
+  The LLVM linker gets `input_layout="c"`, so its code may assume that vector is
+  contiguous.
   `compile_s` covers compiling and the first call (JAX compiles on its first call);
   `call_us` is the median time of calling the compiled function directly
   (`fn.vm.jit_fn`; for JAX with device arrays, waiting for the result).
