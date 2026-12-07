@@ -24,7 +24,7 @@ from pathlib import Path
 
 from bench.models import MODELS
 from bench.paths import BRIDGESTAN, RESULTS, ROOT
-from bench.worker import BACKENDS
+from bench.worker import BACKENDS, PINNED
 
 # conda's compiler flags put its own oneTBB headers before the TBB 2020 that Stan
 # bundles (and needs); the Stan build doesn't want them
@@ -51,6 +51,12 @@ def _text(s) -> str:
     return s.decode(errors="replace") if isinstance(s, bytes) else (s or "")
 
 
+def pin_to_one_core():
+    """Restrict the (child) process to one of the cores it may use; threads it
+    starts later inherit that."""
+    os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
+
+
 def run_one(model: str, backend: str, logs: Path, timeout: float) -> dict:
     with tempfile.TemporaryDirectory(prefix="bench-") as tmp:
         try:
@@ -61,6 +67,7 @@ def run_one(model: str, backend: str, logs: Path, timeout: float) -> dict:
                 capture_output=True,
                 text=True,
                 timeout=timeout,
+                preexec_fn=pin_to_one_core if backend in PINNED else None,
             )
             stdout, stderr = proc.stdout, proc.stderr
         except subprocess.TimeoutExpired as e:

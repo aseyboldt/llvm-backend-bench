@@ -12,14 +12,27 @@ from pathlib import Path
 
 import numpy as np
 
-BACKENDS = ("LLVM", "NUMBA", "JAX", "STAN", "STANLI")
-LABELS = {"LLVM": "LLVM", "NUMBA": "numba", "JAX": "JAX", "STAN": "Stan", "STANLI": "stanli"}
+BACKENDS = ("LLVM_SERIAL", "LLVM_PARALLEL", "NUMBA", "JAX", "JAX_SERIAL", "STAN", "STANLI")
+LABELS = {
+    "LLVM_SERIAL": "LLVM serial",
+    "LLVM_PARALLEL": "LLVM parallel",
+    "NUMBA": "numba",
+    "JAX": "JAX",
+    "JAX_SERIAL": "JAX serial",
+    "STAN": "Stan",
+    "STANLI": "stanli",
+}
+#: the backend speedups are relative to
+REFERENCE = "LLVM_SERIAL"
+#: older results have one LLVM backend, which ran with parallel loops off
+RENAMED = {"LLVM": "LLVM_SERIAL"}
 
 
 def load(directory: Path) -> dict[str, dict[str, dict]]:
     runs: dict[str, dict[str, dict]] = {}
     for line in (directory / "runs.jsonl").read_text().splitlines():
         r = json.loads(line)
+        r["backend"] = RENAMED.get(r["backend"], r["backend"])
         previous = runs.get(r["model"], {}).get(r["backend"])
         if r.get("failed") and previous and not previous.get("failed"):
             continue  # keep a successful run over a later failure
@@ -44,10 +57,10 @@ def fmt_us(x: float) -> str:
 
 def checks(runs: dict) -> str:
     out = []
-    llvm = runs.get("LLVM")
+    llvm = runs.get(REFERENCE)
     diffs = [
         max_rel_diff([runs[b]["logp"], *runs[b]["grad"]], [llvm["logp"], *llvm["grad"]])
-        for b in ("NUMBA", "JAX")
+        for b in ("LLVM_PARALLEL", "NUMBA", "JAX", "JAX_SERIAL")
         if ok(runs.get(b)) and ok(llvm)
     ]
     diffs = [d for d in diffs if d is not None]
@@ -75,14 +88,16 @@ def report(runs: dict[str, dict[str, dict]], env: dict | None) -> str:
             "Versions: " + ", ".join(f"{k} {v}" for k, v in pk.items() if v) + ".",
             "",
         ]
-    names = " / ".join(LABELS[b] for b in BACKENDS)
+    # the backends in these results (older ones have no LLVM_PARALLEL)
+    backends = [b for b in BACKENDS if any(b in rs for rs in runs.values())]
+    names = " / ".join(LABELS[b] for b in backends)
     lines += [
         f"| model | source | params | compile s ({names}) | µs per logp+grad ({names}) | checks |",
         "|---|---|---|---|---|---|",
     ]
-    log_call = {b: [] for b in BACKENDS}
-    log_compile = {b: [] for b in BACKENDS}
-    fastest = {b: 0 for b in BACKENDS}
+    log_call = {b: [] for b in backends}
+    log_compile = {b: [] for b in backends}
+    fastest = {b: 0 for b in backends}
 
     def source(model):
         return next((r["source"] for r in runs[model].values() if "source" in r), "?")
@@ -90,32 +105,32 @@ def report(runs: dict[str, dict[str, dict]], env: dict | None) -> str:
     for model in sorted(runs, key=lambda m: (source(m), m.lower())):
         rs = runs[model]
         compile_ = " / ".join(
-            f"{rs[b]['compile_s']:.2g}" if ok(rs.get(b)) else "–" for b in BACKENDS
+            f"{rs[b]['compile_s']:.2g}" if ok(rs.get(b)) else "–" for b in backends
         )
-        call = " / ".join(fmt_us(rs[b]["call_us"]) if ok(rs.get(b)) else "–" for b in BACKENDS)
+        call = " / ".join(fmt_us(rs[b]["call_us"]) if ok(rs.get(b)) else "–" for b in backends)
         params = next((r["n_params"] for r in rs.values() if ok(r)), "?")
         row = [model, source(model), params, compile_, call, checks(rs)]
         lines.append("| " + " | ".join(map(str, row)) + " |")
-        if all(ok(rs.get(b)) for b in BACKENDS):
-            for b in BACKENDS:
+        if REFERENCE in backends and all(ok(rs.get(b)) for b in backends):
+            for b in backends:
                 log_call[b].append(np.log(rs[b]["call_us"]))
                 log_compile[b].append(np.log(rs[b]["compile_s"]))
-            fastest[min(BACKENDS, key=lambda b: rs[b]["call_us"])] += 1
+            fastest[min(backends, key=lambda b: rs[b]["call_us"])] += 1
 
-    n = len(log_call["LLVM"])
+    n = len(log_call.get(REFERENCE, []))
     if n:
         lines += [
             "",
             f"Geometric means over the {n} models every backend ran:",
             "",
             "| backend | µs per logp+grad | compile s | fastest on "
-            "| LLVM speedup per call (range) | LLVM speedup compiling |",
+            "| LLVM serial speedup per call (range) | LLVM serial speedup compiling |",
             "|---|---|---|---|---|---|",
         ]
-        for b in BACKENDS:
-            call_ratio = np.array(log_call[b]) - np.array(log_call["LLVM"])
-            compile_ratio = np.array(log_compile[b]) - np.array(log_compile["LLVM"])
-            if b == "LLVM":
+        for b in backends:
+            call_ratio = np.array(log_call[b]) - np.array(log_call[REFERENCE])
+            compile_ratio = np.array(log_compile[b]) - np.array(log_compile[REFERENCE])
+            if b == REFERENCE:
                 speedup = compile_speedup = "–"
             else:
                 lo, mid, hi = np.exp([call_ratio.min(), call_ratio.mean(), call_ratio.max()])
@@ -132,8 +147,8 @@ def report(runs: dict[str, dict[str, dict]], env: dict | None) -> str:
             lines.append("| " + " | ".join(map(str, row)) + " |")
     lines += [
         "",
-        "Checks: *PyTensor*: largest relative difference of logp and gradient between LLVM and "
-        "numba/JAX. *port*: difference between Stan's and PyMC's change of the log density "
+        "Checks: *PyTensor*: largest relative difference of logp and gradient between LLVM "
+        "serial and LLVM parallel/numba/JAX/JAX serial. *port*: difference between Stan's and PyMC's change of the log density "
         "between two points (Jacobians left out). *stanli*: largest relative difference of "
         "stanli's logp and gradient from BridgeStan's.",
     ]

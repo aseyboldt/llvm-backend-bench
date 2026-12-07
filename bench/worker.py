@@ -7,11 +7,16 @@ times are cold.
 
 Backends:
 
-* LLVM, NUMBA, JAX: PyTensor modes. The log density and its gradient are compiled as
-  a function of one flat vector, the way the catalogue's `build_logp_fn` does, from the
-  frozen model (`freeze_dims_and_data`: data and dims are constants, so the flat vector
-  is the function's only input, which is checked). LLVM runs with
+* LLVM_SERIAL, LLVM_PARALLEL, NUMBA, JAX, JAX_SERIAL: PyTensor modes. The log density and its
+  gradient are compiled as a function of one flat vector, the way the catalogue's
+  `build_logp_fn` does, from the frozen model (`freeze_dims_and_data`: data and dims
+  are constants, so the flat vector is the function's only input, which is checked). Both LLVM backends run with
   `input_layout="c"`: generated code may assume that vector is contiguous.
+  LLVM_SERIAL has parallel loops off (the linker's default), LLVM_PARALLEL on
+  (`parallel=True`, which also turns on parallel linear algebra). JAX_SERIAL is JAX
+  in a process pinned to one core (`bench.run` does that; checked here): XLA sizes
+  its thread pools from the CPUs it may use, and ignores
+  `--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1`.
 * STAN: the Stan program compiled with BridgeStan (`log_density_gradient`).
 * STANLI: the Stan program built with stanli (`log_prob_grad`).
 
@@ -54,7 +59,10 @@ import numpy as np
 from bench.models import MODELS
 from bench.paths import CATALOGUE_MODELS, STAN_DIR
 
-BACKENDS = ("LLVM", "NUMBA", "JAX", "STAN", "STANLI")
+BACKENDS = ("LLVM_SERIAL", "LLVM_PARALLEL", "NUMBA", "JAX", "JAX_SERIAL", "STAN", "STANLI")
+#: backends that run in a process pinned to one core
+PINNED = ("JAX_SERIAL",)
+LLVM_BACKENDS = {"LLVM_SERIAL": False, "LLVM_PARALLEL": True}  # backend -> parallel
 NOISE_SCALE = 0.1
 N_GRAD_RECORDED = 3000
 
@@ -92,8 +100,12 @@ def compile_mode(backend: str):
     nutpie) always passes contiguous."""
     from pytensor.compile.mode import get_mode
 
-    if backend == "LLVM":
-        return get_mode("LLVM").clone(link_kwargs={"input_layout": "c"})
+    if backend in LLVM_BACKENDS:
+        return get_mode("LLVM").clone(
+            link_kwargs={"input_layout": "c", "parallel": LLVM_BACKENDS[backend]}
+        )
+    if backend == "JAX_SERIAL":
+        return "JAX"
     return backend
 
 
@@ -118,11 +130,13 @@ def run_pytensor(backend, model, point_a, x_b) -> dict:
     # the model is frozen: data are constants, so the flat vector is the only input
     n_inputs = len(fn.maker.fgraph.inputs)
     assert n_inputs == 1, f"expected the flat vector as the only input, got {n_inputs}"
-    if backend == "LLVM":
-        assert fn.maker.linker.input_layout == "c"
+    if backend in LLVM_BACKENDS:
+        linker = fn.maker.linker
+        assert linker.input_layout == "c"
+        assert linker.parallel == LLVM_BACKENDS[backend]
     jit_fn = fn.vm.jit_fn
     args = [np.ascontiguousarray(x_b)]
-    if backend == "JAX":
+    if backend in ("JAX", "JAX_SERIAL"):
         import jax
 
         args = [jax.device_put(a) for a in args]
@@ -145,7 +159,7 @@ def run_pytensor(backend, model, point_a, x_b) -> dict:
         "grad": np.asarray(out[1], dtype=float)[:N_GRAD_RECORDED].tolist(),
     }
     stats = getattr(fn.maker.linker, "stats", None)
-    if backend == "LLVM" and stats is not None:
+    if backend in LLVM_BACKENDS and stats is not None:
         result["n_numba_fallbacks"] = stats.n_numba
         result["numba_fallback_ops"] = sorted(set(map(str, stats.numba or [])))
     return result
@@ -233,6 +247,9 @@ def run_stanli(spec, model, stan_values, point_b) -> dict:
 def main(name: str, backend: str) -> dict:
     if backend not in BACKENDS:
         raise SystemExit(f"unknown backend {backend!r}, one of {BACKENDS}")
+    if backend in PINNED:
+        cpus = os.sched_getaffinity(0)
+        assert len(cpus) == 1, f"{backend} must run pinned to one core, may use {cpus}"
     spec = MODELS[name]
     warnings.filterwarnings("ignore")
     from pymc.blocking import DictToArrayBijection

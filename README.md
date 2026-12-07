@@ -31,7 +31,8 @@ Things to know when reading them:
 
 * Compile times are cold: every run is a fresh process with empty PyTensor and numba
   caches. Stan's leave out building BridgeStan itself, which happens once.
-* LLVM ran with its defaults (parallel loops off); JAX uses both cores where XLA wants.
+* LLVM ran with its defaults (parallel loops off; it's "LLVM serial" in newer
+  reports, next to "LLVM parallel"); JAX uses both cores where XLA wants.
   These results predate `input_layout="c"`: LLVM ran with `input_layout="any"`. With
   one flat input vector the difference should be small, but it hasn't been rerun.
 * On that machine, repeated runs of the large models vary by about ±40%; the geometric
@@ -78,7 +79,11 @@ For every (model, backend) pair, in a fresh process (`bench/worker.py`):
   so nutpie) does, from the model with data and dims frozen into constants
   (`freeze_dims_and_data`); the worker checks that the flat vector is the only input.
   The LLVM linker gets `input_layout="c"`, so its code may assume that vector is
-  contiguous.
+  contiguous. LLVM runs twice: `LLVM_SERIAL` with parallel loops off (the linker's
+  default) and `LLVM_PARALLEL` with `parallel=True`; speedups in the report are
+  relative to LLVM serial. JAX also runs twice: `JAX` may use every core, `JAX_SERIAL`
+  runs in a process pinned to one core (XLA ignores its thread-count flags, but sizes
+  its thread pools from the cores it may use).
   `compile_s` covers compiling and the first call (JAX compiles on its first call);
   `call_us` is the median time of calling the compiled function directly
   (`fn.vm.jit_fn`; for JAX with device arrays, waiting for the result).
@@ -113,14 +118,14 @@ LLVM backend needs a few GB of RAM and some minutes.
 ```bash
 pixi install          # builds pytensor-llvm from the PR's sources
 pixi run setup        # fetches the model catalogue and BridgeStan into vendor/, builds BridgeStan
-pixi run bench        # all 20 models x 5 backends, ~1 h on 2 cores; see --help
+pixi run bench        # all 20 models x 7 backends, ~1 h on 2 cores; see --help
 pixi run report results/<date>-<host> --write
 ```
 
 Pick models and backends, or resume an interrupted run:
 
 ```bash
-pixi run bench --models rugby radon --backends LLVM JAX --out results/quick
+pixi run bench --models rugby radon --backends LLVM_SERIAL LLVM_PARALLEL JAX --out results/quick
 pixi run bench --out results/<date>-<host> --resume
 ```
 
