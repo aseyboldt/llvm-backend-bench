@@ -157,9 +157,12 @@ def checks(runs: dict) -> dict[str, str]:
     diffs = [d for d in diffs if d is not None]
     out["PyTensor"] = fmt_diff(max(diffs)) if diffs else "–"
     stan, stanli = runs.get("STAN"), runs.get("STANLI")
-    out["port"] = (
-        fmt_diff(abs(stan["delta_stan"] - stan["delta_pymc"])) if ok(stan) else "–"
-    )
+    out["port"] = "–"
+    if ok(stan):
+        d = abs(stan["delta_stan"] - stan["delta_pymc"]) / max(
+            1.0, abs(stan["delta_pymc"])
+        )
+        out["port"] = fmt_diff(d)
     out["stanli"] = "–"
     if ok(stan) and ok(stanli):
         d = max_rel_diff(stanli["grad"], stan["grad"])
@@ -266,7 +269,8 @@ def checks_table(s: Summary) -> Table:
 CHECKS_TEXT = (
     "*PyTensor*: largest relative difference of logp and gradient between "
     f"{LABELS[REFERENCE]} and the other PyTensor backends. *port*: difference between "
-    "Stan's and PyMC's change of the log density between two points (Jacobians left out). "
+    "Stan's and PyMC's change of the log density between two points (Jacobians left out), "
+    "relative to the change where that is above 1. "
     "*stanli*: largest relative difference of stanli's logp and gradient from BridgeStan's."
 )
 

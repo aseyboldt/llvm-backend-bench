@@ -33,6 +33,11 @@ class BenchModel:
     source: str
     #: PyMC constrained values (by name) -> Stan parameter values (by name)
     stan_values: Callable[[dict], dict] = lambda values: values
+    #: PyMC constrained values -> log |det d(PyMC parameters) / d(Stan parameters)|,
+    #: where the two programs parametrize a distribution differently: added to PyMC's
+    #: log density for the port check, which then compares densities over Stan's
+    #: parameters
+    log_jacobian: Callable[[dict], float] | None = None
 
 
 # ------------------------------------------------------------------ data helpers
@@ -236,6 +241,209 @@ def irt_survey_values(v: dict) -> dict:
     }
 
 
+def hier_2pl_values(v: dict) -> dict:
+    rho = float(v["rho"])
+    return v | {
+        "xi1": v["xi"][:, 0],
+        "xi2": v["xi"][:, 1],
+        "L_Omega": np.array([[1.0, 0.0], [rho, np.sqrt(1 - rho**2)]]),
+    }
+
+
+def occupancy_values(v: dict) -> dict:
+    return v | {"uv1": v["uv"][:, 0], "uv2": v["uv"][:, 1]}
+
+
+# PyMC's LKJCholeskyCov is a distribution of a covariance's Cholesky factor; the Stan
+# programs put the LKJ prior on a correlation Cholesky factor and the scale prior on a
+# vector of scales, the factor being diag(scales) * L_corr. In each row i (from 0), the
+# map from (scale, the row's free correlation elements) to the factor's row is polar
+# coordinates: its Jacobian determinant is scale^i / L_corr[i, i].
+
+
+def lkj_cov_values(v: dict, name: str) -> tuple[np.ndarray, np.ndarray]:
+    """The correlation Cholesky factor and the scales of PyMC's LKJCholeskyCov `name`."""
+    return np.linalg.cholesky(v[f"{name}_corr"]), np.asarray(v[f"{name}_stds"])
+
+
+def lkj_cov_log_jacobian(v: dict, name: str) -> float:
+    L_corr, sds = lkj_cov_values(v, name)
+    i = np.arange(sds.size)
+    return float(np.sum(i * np.log(sds) - np.log(np.diag(L_corr))))
+
+
+VAR_COLUMNS = ["dl_gdp", "dl_cons", "dl_gfcf"]
+VAR_LAGS = 2
+
+
+def var_countries() -> list[str]:
+    return list(dict.fromkeys(npz("bayesian_var_gdp.npz")["countries"]))
+
+
+def var_data(_model) -> dict:
+    d = npz("bayesian_var_gdp.npz")
+    countries = d["countries"]
+    values = np.column_stack([d[c].astype(float) for c in VAR_COLUMNS])
+    y, lags, start, end = [], [], [], []
+    for country in var_countries():
+        v = values[countries == country]
+        start.append(sum(map(len, y)) + 1)
+        y.append(v[VAR_LAGS:])
+        lags.append(np.hstack([v[VAR_LAGS - k : -k] for k in range(1, VAR_LAGS + 1)]))
+        end.append(start[-1] + len(y[-1]) - 1)
+    return {
+        "C": len(start),
+        "N": end[-1],
+        "D": len(VAR_COLUMNS),
+        "P": VAR_LAGS,
+        "start": start,
+        "end": end,
+        "y": np.vstack(y).tolist(),
+        "y_lags": np.vstack(lags).tolist(),
+    }
+
+
+def var_values(v: dict) -> dict:
+    countries = var_countries()
+    L_global, sd_global = lkj_cov_values(v, "omega_global")
+    noise = [lkj_cov_values(v, f"noise_chol_{c}") for c in countries]
+    return v | {
+        "L_corr_global": L_global,
+        "sd_global": sd_global,
+        "z_scale_beta": np.array([v[f"z_scale_beta_{c}"] for c in countries]),
+        "z_scale_alpha": np.array([v[f"z_scale_alpha_{c}"] for c in countries]),
+        # (equation, lag, variable) -> (equation, lag-major (lag, variable))
+        "lag_coefs": np.stack([v[f"lag_coefs_{c}"].reshape(3, -1) for c in countries]),
+        "alpha": np.stack([v[f"alpha_{c}"] for c in countries]),
+        "L_corr_noise": np.stack([L for L, _ in noise]),
+        "sd_noise": np.stack([sd for _, sd in noise]),
+    }
+
+
+def var_log_jacobian(v: dict) -> float:
+    names = ["omega_global", *(f"noise_chol_{c}" for c in var_countries())]
+    return sum(lkj_cov_log_jacobian(v, n) for n in names)
+
+
+def mauna_loa_data(_model) -> dict:
+    d = npz("mauna_loa_co2.npz")
+    return {"N": int(d["t"].size), "t": d["t"].tolist(), "y": d["y_n"].tolist()}
+
+
+def hsgp_hierarchical_data(model) -> dict:
+    x = model_data(model, "X").ravel()
+    y = model_data(model, "y")
+    return {
+        "N": x.size,
+        "G": y.shape[1],
+        "x": x.tolist(),
+        "y": y.tolist(),
+        "M": 100,
+        "c": 4.0,
+    }
+
+
+def social_network_data(_model) -> dict:
+    d = npz("sr_koster_leckie.npz")  # 1-based
+    return {
+        "N_dyads": int(d["did"].size),
+        "N_households": int(max(d["hidA"].max(), d["hidB"].max())),
+        "dyad": d["did"].astype(int).tolist(),
+        "household_A": d["hidA"].astype(int).tolist(),
+        "household_B": d["hidB"].astype(int).tolist(),
+        "gifts_AB": d["giftsAB"].astype(int).tolist(),
+        "gifts_BA": d["giftsBA"].astype(int).tolist(),
+    }
+
+
+def social_network_values(v: dict) -> dict:
+    L_T, sd_T = lkj_cov_values(v, "rho_T")
+    L_GR, sd_GR = lkj_cov_values(v, "rho_GR")
+    return v | {"L_corr_T": L_T, "sd_T": sd_T, "L_corr_GR": L_GR, "sd_GR": sd_GR}
+
+
+def social_network_log_jacobian(v: dict) -> float:
+    return lkj_cov_log_jacobian(v, "rho_T") + lkj_cov_log_jacobian(v, "rho_GR")
+
+
+def lidar_data(_model) -> dict:
+    d = npz("lidar.npz")
+    return {
+        "N": int(d["std_range"].size),
+        "x": d["std_range"].tolist(),
+        "y": d["std_logratio"].tolist(),
+        "K": 20,
+    }
+
+
+CRACKER_BRANDS = ["sunshine", "keebler", "nabisco", "private"]
+
+
+def cracker_data(_model) -> dict:
+    d = npz("cracker_choice.npz")
+
+    def by_brand(x):
+        return np.column_stack(
+            [d[f"{x}_{b}"].astype(float) for b in CRACKER_BRANDS]
+        ).tolist()
+
+    return {
+        "N": int(d["observed"].size),
+        "n_individuals": int(d["n_individuals"]),
+        "person": (d["person_indx"] + 1).tolist(),
+        "choice": (d["observed"] + 1).tolist(),
+        "disp": by_brand("disp"),
+        "feat": by_brand("feat"),
+        "price": by_brand("price"),
+    }
+
+
+def nba_data(_model) -> dict:
+    d = npz("item_response_nba.npz")
+    return {
+        "N": int(d["foul_called"].size),
+        "N_disadvantaged": int(d["disadvantaged"].size),
+        "N_committing": int(d["committing"].size),
+        "disadvantaged": (d["disadvantaged_observed"] + 1).tolist(),
+        "committing": (d["committing_observed"] + 1).tolist(),
+        "foul_called": d["foul_called"].astype(int).tolist(),
+    }
+
+
+def cox_data(model) -> dict:
+    # the catalogue model's 20 x 20 quadrats over the 280 x 180 plot, cell by cell
+    # in the order of its product(x, y)
+    x = np.linspace(0, 280, 280 // 20 + 1)[:-1] + 10
+    y = np.linspace(0, 180, 180 // 20 + 1)[:-1] + 10
+    centroids = [[float(a), float(b)] for a in x for b in y]
+    counts = model_data(model, "counts").astype(int)
+    assert counts.size == len(centroids)
+    return {
+        "N": counts.size,
+        "centroid": centroids,
+        "counts": counts.tolist(),
+        "area": 4.0,
+    }
+
+
+def factor_analysis_data(model) -> dict:
+    Y = model_data(model, "X")
+    return {"N": Y.shape[1], "D": Y.shape[0], "K": 2, "Y": Y.tolist()}
+
+
+def malaria_data(model) -> dict:
+    X = model_data(model, "X")
+    return {
+        "N": X.shape[0],
+        "X": X.tolist(),
+        "elevation": model_data(model, "elevation").tolist(),
+        "n": npz("malaria_gambia.npz")["n"].astype(int).tolist(),
+        "pos": model_data(model, "likelihood").astype(int).tolist(),
+        "m": [40, 40],
+        "c": 2.5,
+    }
+
+
 # ------------------------------------------------------------------ the models
 
 PDB = "posteriordb"
@@ -245,7 +453,10 @@ MODELS: dict[str, BenchModel] = {
     # posteriordb: PyMC ports from the catalogue, Stan programs from posteriordb
     "arK": BenchModel("posteriordb_arK_arK", "arK.stan", posteriordb_data("arK"), PDB),
     "diamonds": BenchModel(
-        "posteriordb_diamonds_diamonds", "diamonds.stan", posteriordb_data("diamonds"), PDB
+        "posteriordb_diamonds_diamonds",
+        "diamonds.stan",
+        posteriordb_data("diamonds"),
+        PDB,
     ),
     "eight_schools_nc": BenchModel(
         "posteriordb_eight_schools_noncentered_eight_schools",
@@ -267,7 +478,11 @@ MODELS: dict[str, BenchModel] = {
         "gp_pois_regr.stan",
         posteriordb_data("gp_pois_regr"),
         PDB,
-        stan_values=lambda v: {"rho": v["rho"], "alpha": v["alpha"], "f_tilde": v["f_rotated_"]},
+        stan_values=lambda v: {
+            "rho": v["rho"],
+            "alpha": v["alpha"],
+            "f_tilde": v["f_rotated_"],
+        },
     ),
     "hmm_example": BenchModel(
         "posteriordb_hmm_example_hmm_example",
@@ -290,6 +505,68 @@ MODELS: dict[str, BenchModel] = {
         posteriordb_data("radon_all"),
         PDB,
     ),
+    "covid19imperial": BenchModel(
+        "posteriordb_covid19imperial_v3_ecdc0501",
+        "covid19imperial_v3.stan",
+        posteriordb_data("ecdc0501"),
+        PDB,
+    ),
+    "lda_pride_prejudice": BenchModel(
+        "posteriordb_ldaK5_prideprejudice_paragraph",
+        "ldaK5.stan",
+        posteriordb_data("prideprejudice_paragraph"),
+        PDB,
+    ),
+    "nn_mnist100": BenchModel(
+        "posteriordb_nn_rbm1bJ10_mnist_100",
+        "nn_rbm1bJ10.stan",
+        posteriordb_data("mnist_100"),
+        PDB,
+    ),
+    "hier_2pl": BenchModel(
+        "posteriordb_hier_2pl_sat",
+        "hier_2pl.stan",
+        posteriordb_data("sat"),
+        PDB,
+        stan_values=hier_2pl_values,
+    ),
+    "grsm_irt": BenchModel(
+        "posteriordb_grsm_latent_reg_irt_science_irt",
+        "grsm_latent_reg_irt.stan",
+        posteriordb_data("science_irt"),
+        PDB,
+    ),
+    "hierarchical_gp": BenchModel(
+        "posteriordb_hierarchical_gp_state_wide_presidential_votes",
+        "hierarchical_gp.stan",
+        posteriordb_data("state_wide_presidential_votes"),
+        PDB,
+    ),
+    "kronecker_gp": BenchModel(
+        "posteriordb_kronecker_gp_synthetic_grid_RBF_kernels",
+        "kronecker_gp.stan",
+        posteriordb_data("synthetic_grid_RBF_kernels"),
+        PDB,
+    ),
+    "prophet": BenchModel(
+        "posteriordb_prophet_rstan_downloads",
+        "prophet.stan",
+        posteriordb_data("rstan_downloads"),
+        PDB,
+    ),
+    "multi_occupancy": BenchModel(
+        "posteriordb_multi_occupancy_butterfly",
+        "multi_occupancy.stan",
+        posteriordb_data("butterfly"),
+        PDB,
+        stan_values=occupancy_values,
+    ),
+    "accel_gp": BenchModel(
+        "posteriordb_accel_gp_mcycle_gp",
+        "accel_gp.stan",
+        posteriordb_data("mcycle_gp"),
+        PDB,
+    ),
     # PyMC model catalogue: Stan programs written for this benchmark
     "births_hsgp": BenchModel("gp_births_hsgp", "births_hsgp.stan", births_data, CAT),
     "bym2_nyc": BenchModel("nyc_bym_traffic", "bym2_nyc.stan", bym2_data, CAT),
@@ -306,15 +583,65 @@ MODELS: dict[str, BenchModel] = {
     "negbin_glm": BenchModel(
         "GLM_negative_binomial_regression", "negbin_glm.stan", negbin_data, CAT
     ),
-    "pmf_movielens": BenchModel("probabilistic_matrix_factorization", "pmf.stan", pmf_data, CAT),
+    "pmf_movielens": BenchModel(
+        "probabilistic_matrix_factorization", "pmf.stan", pmf_data, CAT
+    ),
     "rugby": BenchModel("rugby_analytics", "rugby.stan", rugby_data, CAT),
     "sde_euler_maruyama": BenchModel(
         "euler_maruyama_linear_sde", "euler_maruyama_sde.stan", sde_data, CAT
     ),
     "stochastic_volatility": BenchModel(
-        "stochastic_volatility", "stochastic_volatility.stan", stochastic_volatility_data, CAT
+        "stochastic_volatility",
+        "stochastic_volatility.stan",
+        stochastic_volatility_data,
+        CAT,
     ),
     "survival_piecewise": BenchModel(
         "frailty_coxph", "piecewise_exp_survival.stan", survival_data, CAT
     ),
+    "gp_mauna_loa": BenchModel(
+        "gp_mauna_loa_co2", "gp_mauna_loa.stan", mauna_loa_data, CAT
+    ),
+    "hsgp_hierarchical": BenchModel(
+        "hsgp_hierarchical", "hsgp_hierarchical.stan", hsgp_hierarchical_data, CAT
+    ),
+    "var_hierarchical": BenchModel(
+        "bayesian_var_hierarchical",
+        "var_hierarchical.stan",
+        var_data,
+        CAT,
+        stan_values=var_values,
+        log_jacobian=var_log_jacobian,
+    ),
+    "social_network": BenchModel(
+        "sr15_social_network_giving_receiving",
+        "social_network.stan",
+        social_network_data,
+        CAT,
+        stan_values=social_network_values,
+        log_jacobian=social_network_log_jacobian,
+    ),
+    "dependent_density_regression": BenchModel(
+        "dependent_density_regression",
+        "dependent_density_regression.stan",
+        lidar_data,
+        CAT,
+    ),
+    "mixed_logit": BenchModel(
+        "GLM_discrete_choice_mixed_logit", "mixed_logit.stan", cracker_data, CAT
+    ),
+    "item_response_nba": BenchModel(
+        "item_response_nba", "item_response_nba.stan", nba_data, CAT
+    ),
+    "gp_log_gaussian_cox": BenchModel(
+        "gp_log_gaussian_cox",
+        "gp_log_gaussian_cox.stan",
+        cox_data,
+        CAT,
+        stan_values=lambda v: v | {"z": v["log_intensity_rotated_"]},
+    ),
+    "factor_analysis": BenchModel(
+        "factor_analysis_ppca", "factor_analysis.stan", factor_analysis_data, CAT
+    ),
+    "malaria_hsgp": BenchModel("malaria_hsgp", "malaria_hsgp.stan", malaria_data, CAT),
 }

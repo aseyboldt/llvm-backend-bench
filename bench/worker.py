@@ -41,7 +41,10 @@ Checks recorded alongside:
 * STAN only: the change of the log density from the initial point A to B without the
   Jacobians of the constraining transforms, for Stan (`delta_stan`) and PyMC
   (`delta_pymc`). Constants cancel in the difference, so equal deltas validate the Stan
-  port (the method of the catalogue's posteriordb ports).
+  port (the method of the catalogue's posteriordb ports). Where the two programs
+  parametrize a distribution differently (e.g. LKJ priors on a covariance's Cholesky
+  factor in PyMC, on scales and a correlation Cholesky factor in Stan), the model's
+  `log_jacobian` turns PyMC's density into one over Stan's parameters first.
 """
 
 from __future__ import annotations
@@ -59,7 +62,15 @@ import numpy as np
 from bench.models import MODELS
 from bench.paths import CATALOGUE_MODELS, STAN_DIR
 
-BACKENDS = ("LLVM_SERIAL", "LLVM_PARALLEL", "NUMBA", "JAX", "JAX_SERIAL", "STAN", "STANLI")
+BACKENDS = (
+    "LLVM_SERIAL",
+    "LLVM_PARALLEL",
+    "NUMBA",
+    "JAX",
+    "JAX_SERIAL",
+    "STAN",
+    "STANLI",
+)
 #: backends that run in a process pinned to one core
 PINNED = ("JAX_SERIAL",)
 LLVM_BACKENDS = {"LLVM_SERIAL": False, "LLVM_PARALLEL": True}  # backend -> parallel
@@ -118,7 +129,9 @@ def run_pytensor(backend, model, point_a, x_b) -> dict:
     logp = rewrite_pregrad(model.logp())
     grads = pt.grad(logp, value_vars)
     dlogp = pt.join(0, *(g.ravel() for g in grads))
-    outputs, flat = join_nonshared_inputs(point=point_a, outputs=[logp, dlogp], inputs=value_vars)
+    outputs, flat = join_nonshared_inputs(
+        point=point_a, outputs=[logp, dlogp], inputs=value_vars
+    )
 
     start = time.perf_counter()
     fn = pymc_compile([flat], outputs, mode=compile_mode(backend))
@@ -165,22 +178,26 @@ def run_pytensor(backend, model, point_a, x_b) -> dict:
     return result
 
 
-def stan_values_fn(name, spec, model):
-    """point (unconstrained PyMC values) -> Stan parameter values (constrained)."""
+def pymc_values_fn(model):
+    """point (unconstrained PyMC values) -> PyMC's constrained values and
+    deterministics, by name."""
     value_vars = model.value_vars
     constrain = model.compile_fn(
-        model.unobserved_value_vars, inputs=value_vars, point_fn=False, mode="FAST_COMPILE"
+        model.unobserved_value_vars,
+        inputs=value_vars,
+        point_fn=False,
+        mode="FAST_COMPILE",
     )
     names = [v.name for v in model.unobserved_value_vars]
 
     def values(point):
         constrained = constrain(*[point[v.name] for v in value_vars])
-        return spec.stan_values(dict(zip(names, constrained, strict=True)))
+        return dict(zip(names, constrained, strict=True))
 
     return values
 
 
-def run_bridgestan(spec, model, stan_values, point_a, point_b) -> dict:
+def run_bridgestan(spec, model, pymc_values, point_a, point_b) -> dict:
     import bridgestan as bs
 
     bs.set_bridgestan_path(os.environ["BRIDGESTAN"])
@@ -192,7 +209,7 @@ def run_bridgestan(spec, model, stan_values, point_a, point_b) -> dict:
     compile_s = time.perf_counter() - start
 
     def unconstrained(point):
-        values = stan_values(point)
+        values = spec.stan_values(pymc_values(point))
         theta = []
         for param in sm.param_names():
             base, *index = param.split(".")
@@ -204,6 +221,11 @@ def run_bridgestan(spec, model, stan_values, point_a, point_b) -> dict:
     logp_nojac = model.compile_logp(jacobian=False, mode="NUMBA")
     delta_stan = sm.log_density(ub, jacobian=False) - sm.log_density(ua, jacobian=False)
     delta_pymc = float(logp_nojac(point_b)) - float(logp_nojac(point_a))
+    if spec.log_jacobian is not None:
+        # PyMC's density as a density over Stan's parameters
+        delta_pymc += spec.log_jacobian(pymc_values(point_b)) - spec.log_jacobian(
+            pymc_values(point_a)
+        )
 
     grad = np.empty(sm.param_unc_num())
     lp, _ = sm.log_density_gradient(ub, out=grad)
@@ -256,17 +278,29 @@ def main(name: str, backend: str) -> dict:
 
     model, initial_point = build_pymc_model(spec)
     rng = np.random.default_rng(42)
-    point_a = {v.name: np.asarray(initial_point[v.name], dtype="float64") for v in model.value_vars}
-    point_b = {k: v + NOISE_SCALE * rng.standard_normal(v.shape) for k, v in point_a.items()}
+    point_a = {
+        v.name: np.asarray(initial_point[v.name], dtype="float64")
+        for v in model.value_vars
+    }
+    point_b = {
+        k: v + NOISE_SCALE * rng.standard_normal(v.shape) for k, v in point_a.items()
+    }
     x_b = DictToArrayBijection.map(point_b).data
 
-    result = {"model": name, "backend": backend, "source": spec.source, "n_params": int(x_b.size)}
+    result = {
+        "model": name,
+        "backend": backend,
+        "source": spec.source,
+        "n_params": int(x_b.size),
+    }
     if backend in ("STAN", "STANLI"):
-        stan_values = stan_values_fn(name, spec, model)
+        pymc_values = pymc_values_fn(model)
         if backend == "STAN":
-            result |= run_bridgestan(spec, model, stan_values, point_a, point_b)
+            result |= run_bridgestan(spec, model, pymc_values, point_a, point_b)
         else:
-            result |= run_stanli(spec, model, stan_values, point_b)
+            result |= run_stanli(
+                spec, model, lambda p: spec.stan_values(pymc_values(p)), point_b
+            )
     else:
         result |= run_pytensor(backend, model, point_a, x_b)
     return result
