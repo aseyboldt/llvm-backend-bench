@@ -15,31 +15,40 @@ not a line-by-line translation, and each is checked against its PyMC model (belo
 
 ## Results
 
-On a 2-core cloud VM (Intel Xeon @ 2.3 GHz), December 2026, geometric means over the 20
-models; the full table is in
-[results/2026-12-06-linux-2core/report.md](results/2026-12-06-linux-2core/report.md):
+On a 2-core cloud VM (AMD EPYC 9555P, Zen 5), December 2026, geometric means over the
+20 models; the full tables are in
+[results/2026-12-07-scw-sleepy-jepsen/report.md](results/2026-12-07-scw-sleepy-jepsen/report.md),
+with plots in `report.html` next to it:
 
-| backend | µs per logp+grad | compile s | fastest on | LLVM speedup per call (range) | LLVM speedup compiling |
+| backend | µs per logp+grad | compile s | fastest on | LLVM serial speedup per call (range) | LLVM serial speedup compiling |
 |---|---|---|---|---|---|
-| LLVM | 26.5 | 0.455 | 19 | – | – |
-| numba | 59.1 | 6.67 | 1 | 2.2x (1.0–54x) | 15x |
-| JAX | 228 | 1.05 | 0 | 8.6x (1.7–103x) | 2.3x |
-| Stan (BridgeStan) | 157 | 20.7 | 0 | 5.9x (1.7–27x) | 46x |
-| stanli | 93.9 | 0.027 | 0 | 3.5x (1.1–12x) | 0.06x |
+| LLVM serial | 16.5 | 0.283 | 11 | – | – |
+| LLVM parallel | 18.8 | 0.283 | 7 | 1.1x (0.96–2.1x) | 1.0x |
+| numba | 36.3 | 3.49 | 1 | 2.2x (0.87–52x) | 12x |
+| JAX | 65.7 | 0.627 | 0 | 4.0x (0.93–22x) | 2.2x |
+| JAX serial | 62.2 | 0.691 | 1 | 3.8x (0.93–17x) | 2.4x |
+| Stan (BridgeStan) | 84.8 | 11.2 | 0 | 5.1x (1.2–23x) | 40x |
+| stanli | 53.7 | 0.017 | 0 | 3.2x (1.2–10x) | 0.06x |
 
 Things to know when reading them:
 
 * Compile times are cold: every run is a fresh process with empty PyTensor and numba
   caches. Stan's leave out building BridgeStan itself, which happens once.
-* LLVM ran with its defaults (parallel loops off; it's "LLVM serial" in newer
-  reports, next to "LLVM parallel"); JAX uses both cores where XLA wants.
-  These results predate `input_layout="c"`: LLVM ran with `input_layout="any"`. With
-  one flat input vector the difference should be small, but it hasn't been rerun.
-* On that machine, repeated runs of the large models vary by about ±40%; the geometric
-  means are steadier than any single ratio.
+* LLVM parallel only runs a loop in parallel where it estimates there's enough work,
+  so on most models the two LLVM backends are within noise of each other, and "fastest
+  on" is split between them: one of the two is fastest on 18 of the 20 models. Where they
+  differ on 2 cores, parallel is slower (garch11 2.1x, hmm_example 1.9x,
+  stochastic_volatility 1.6x); it is never more than 4% faster.
+* JAX may use both cores, JAX serial is pinned to one. On 2 cores that is mostly a wash
+  (JAX serial is 5% faster on average, up to 2x on garch11 and up to 1.5x slower on the
+  smallest models).
 * births_hsgp is the one model where LLVM falls back to numba (for the Bessel function
-  `ive`); irt_survey_zerosum is the catalogue's compile-time stress test, where about
-  half of LLVM's 9 s is PyTensor's graph rewriting.
+  `ive`); irt_survey_zerosum is the catalogue's compile-time stress test (6 s for LLVM;
+  on an earlier run about half of it was PyTensor's graph rewriting).
+* An earlier run on a 2-core Intel Xeon VM, with a single LLVM backend (parallel loops
+  off, `input_layout="any"`) and without JAX serial, is in
+  [results/2026-12-06-linux-2core/report.md](results/2026-12-06-linux-2core/report.md);
+  there LLVM was 2.2x faster than numba and 5.9x faster than Stan per call.
 
 ## The models
 
@@ -100,15 +109,16 @@ Both Stan backends include the Jacobian and drop constants.
 
 `bench.report` prints three checks per model:
 
-* **PyTensor**: LLVM, numba and JAX give the same log density and gradient (largest
-  relative difference).
+* **PyTensor**: LLVM serial, LLVM parallel, numba, JAX and JAX serial give the same log
+  density and gradient (largest relative difference from LLVM serial).
 * **port**: the Stan program computes the same model as the PyMC one. The change of the
   log density between two points, without the Jacobians of the constraining
   transforms, is the same in Stan and PyMC; constants cancel in the difference. This is
   how the catalogue validates its posteriordb ports.
 * **stanli**: stanli's log density and gradient equal BridgeStan's on the same program.
 
-In the included results all three hold to within 3e-8, 1e-8 and 1e-11.
+In the latest results all three hold to within 1e-7 (numba on gp_pois_regr), 6e-9 and
+1e-11.
 
 ## Running it
 

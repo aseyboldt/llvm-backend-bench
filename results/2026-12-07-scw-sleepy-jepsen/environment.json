@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-07",
+  "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.43",
+  "cpu": "AMD EPYC 9555P 64-Core Processor",
+  "cpu_count": 2,
+  "python": "3.13.18",
+  "packages": {
+    "pytensor": "0+untagged.32500.g3a6f3fe",
+    "pytensor-llvm": "0.1.0",
+    "pymc": "6.4.0+37.g2175bce56",
+    "numba": "0.68.1",
+    "jax": "0.12.1",
+    "jaxlib": "0.12.1",
+    "tfp-nightly": "0.26.0.dev20261207",
+    "bridgestan": "2.9.0",
+    "stanli": "0.34.0",
+    "numpy": "2.5.5"
+  },
+  "commits": {
+    "pymc-model-catalogue": "4794596181b2971a2a010a407fe1bac851cf50b5",
+    "bridgestan": "0805ef0bc31c7c2945beeb1c418bb2d500cc38fe"
+  }
+}

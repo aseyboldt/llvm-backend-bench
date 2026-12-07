@@ -1,0 +1,1296 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Benchmark results: 2026-12-07-scw-sleepy-jepsen</title><style>
+.viz-root {
+  color-scheme: light;
+  --surface-1: #ffffff; --page: #f9f9f9;
+  --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --accent: #257de0; --muted: #b5b5b5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-1: #191919; --page: #0b0b0b;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --accent: #338ced; --muted: #5e5e5e;
+  }
+  :root:where(:not([data-theme="light"])) .cell rect,
+  :root:where(:not([data-theme="light"])) .swatch { fill: var(--fd); }
+  :root:where(:not([data-theme="light"])) .cell text { fill: var(--td); }
+}
+body { margin: 0; background: var(--page); }
+.viz-root { background: var(--page); color: var(--text-primary); font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px; line-height: 1.45; padding: 24px; max-width: 1120px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 6px; }
+h2 { font-size: 17px; margin: 32px 0 4px; }
+h3 { font-size: 14px; margin: 0 0 2px; }
+p { margin: 4px 0 12px; }
+.meta, .note { color: var(--text-secondary); font-size: 12.5px; }
+.cards { display: flex; flex-wrap: wrap; gap: 16px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; flex: 1 1 420px; min-width: 0; }
+.card .note { margin: 0 0 8px; }
+svg.chart { width: 100%; height: auto; display: block; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+svg.heat { max-width: 720px; }
+svg.legend { max-width: 420px; margin-top: 8px; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.axis { stroke: var(--axis); stroke-width: 1; }
+.tick { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.label { fill: var(--text-primary); font-size: 12px; }
+.value { fill: var(--text-primary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bar { fill: var(--muted); }
+.bar.emph { fill: var(--accent); }
+.hit { fill: transparent; }
+.mark:hover .bar { opacity: 0.8; }
+.cell rect, .swatch { fill: var(--f); }
+.cell text { fill: var(--t); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.cell:hover rect { stroke: var(--text-primary); stroke-width: 1.5; }
+.empty { fill: var(--surface-1); stroke: var(--border); }
+table { border-collapse: collapse; background: var(--surface-1); font-size: 12.5px;
+  border: 1px solid var(--border); border-radius: 8px; margin: 8px 0 4px; }
+th, td { padding: 4px 10px; text-align: left; border-bottom: 1px solid var(--grid); }
+th { color: var(--text-secondary); font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:hover { background: var(--grid); }
+.scroll { overflow-x: auto; }
+#tip { position: fixed; pointer-events: none; display: none; background: var(--surface-1);
+  color: var(--text-primary); border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 9px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); max-width: 360px; }
+</style></head>
+<body><div class="viz-root">
+<h1>Benchmark results: 2026-12-07-scw-sleepy-jepsen</h1>
+<p class="meta">Machine: AMD EPYC 9555P 64-Core Processor (2 cores), Linux-7.0.0-38-generic-x86_64-with-glibc2.43, Python 3.13.18, 2026-12-07.</p>
+<p class="meta">Versions: pytensor 0+untagged.32500.g3a6f3fe, pytensor-llvm 0.1.0, pymc 6.4.0+37.g2175bce56, numba 0.68.1, jax 0.12.1, jaxlib 0.12.1, tfp-nightly 0.26.0.dev20261207, bridgestan 2.9.0, stanli 0.34.0, numpy 2.5.5.</p>
+<h2>Summary</h2>
+<p class="note">Geometric means over the 20 models every backend ran. <em>vs LLVM serial</em>: how many times longer the backend takes than LLVM serial (above 1x: LLVM serial is faster), the geometric mean of the per-model ratios and their range. <em>fastest on</em>: the number of models where the backend has the fastest call.</p>
+<div class="cards">
+<div class="card">
+<h3>Time per log density + gradient</h3>
+<p class="note">geometric mean over 20 models, µs; shorter is better, LLVM highlighted</p>
+<svg class="chart" viewBox="0 0 470 214" role="img" aria-label="Time per log density + gradient, geometric mean per backend">
+<line class="grid" x1="110.0" x2="110.0" y1="4" y2="194"/>
+<text class="tick" x="110.0" y="208" text-anchor="middle">0</text>
+<line class="grid" x1="170.0" x2="170.0" y1="4" y2="194"/>
+<text class="tick" x="170.0" y="208" text-anchor="middle">20</text>
+<line class="grid" x1="230.0" x2="230.0" y1="4" y2="194"/>
+<text class="tick" x="230.0" y="208" text-anchor="middle">40</text>
+<line class="grid" x1="290.0" x2="290.0" y1="4" y2="194"/>
+<text class="tick" x="290.0" y="208" text-anchor="middle">60</text>
+<line class="grid" x1="350.0" x2="350.0" y1="4" y2="194"/>
+<text class="tick" x="350.0" y="208" text-anchor="middle">80</text>
+<line class="grid" x1="410.0" x2="410.0" y1="4" y2="194"/>
+<text class="tick" x="410.0" y="208" text-anchor="middle">100</text>
+<g class="mark" data-tip="LLVM serial: 16.5 µs (geometric mean)">
+<rect class="hit" x="0" y="4.0" width="470" height="26"/>
+<path class="bar emph" d="M110,8 H155.5 Q159.5,8 159.5,12 V22 Q159.5,26 155.5,26 H110 Z"/>
+<text class="label" x="102" y="17.0" text-anchor="end" dominant-baseline="central">LLVM serial</text>
+<text class="value" x="165.5" y="17.0" dominant-baseline="central">16.5</text>
+</g>
+<g class="mark" data-tip="LLVM parallel: 18.8 µs (geometric mean), 1.1x the time of LLVM serial">
+<rect class="hit" x="0" y="30.0" width="470" height="26"/>
+<path class="bar emph" d="M110,34 H162.3 Q166.3,34 166.3,38 V48 Q166.3,52 162.3,52 H110 Z"/>
+<text class="label" x="102" y="43.0" text-anchor="end" dominant-baseline="central">LLVM parallel</text>
+<text class="value" x="172.3" y="43.0" dominant-baseline="central">18.8</text>
+</g>
+<g class="mark" data-tip="numba: 36.3 µs (geometric mean), 2.2x the time of LLVM serial">
+<rect class="hit" x="0" y="56.0" width="470" height="26"/>
+<path class="bar" d="M110,60 H215.0 Q219.0,60 219.0,64 V74 Q219.0,78 215.0,78 H110 Z"/>
+<text class="label" x="102" y="69.0" text-anchor="end" dominant-baseline="central">numba</text>
+<text class="value" x="225.0" y="69.0" dominant-baseline="central">36.3</text>
+</g>
+<g class="mark" data-tip="stanli: 53.7 µs (geometric mean), 3.2x the time of LLVM serial">
+<rect class="hit" x="0" y="82.0" width="470" height="26"/>
+<path class="bar" d="M110,86 H267.0 Q271.0,86 271.0,90 V100 Q271.0,104 267.0,104 H110 Z"/>
+<text class="label" x="102" y="95.0" text-anchor="end" dominant-baseline="central">stanli</text>
+<text class="value" x="277.0" y="95.0" dominant-baseline="central">53.7</text>
+</g>
+<g class="mark" data-tip="JAX serial: 62.2 µs (geometric mean), 3.8x the time of LLVM serial">
+<rect class="hit" x="0" y="108.0" width="470" height="26"/>
+<path class="bar" d="M110,112 H292.5 Q296.5,112 296.5,116 V126 Q296.5,130 292.5,130 H110 Z"/>
+<text class="label" x="102" y="121.0" text-anchor="end" dominant-baseline="central">JAX serial</text>
+<text class="value" x="302.5" y="121.0" dominant-baseline="central">62.2</text>
+</g>
+<g class="mark" data-tip="JAX: 65.7 µs (geometric mean), 4x the time of LLVM serial">
+<rect class="hit" x="0" y="134.0" width="470" height="26"/>
+<path class="bar" d="M110,138 H303.1 Q307.1,138 307.1,142 V152 Q307.1,156 303.1,156 H110 Z"/>
+<text class="label" x="102" y="147.0" text-anchor="end" dominant-baseline="central">JAX</text>
+<text class="value" x="313.1" y="147.0" dominant-baseline="central">65.7</text>
+</g>
+<g class="mark" data-tip="Stan: 84.8 µs (geometric mean), 5.1x the time of LLVM serial">
+<rect class="hit" x="0" y="160.0" width="470" height="26"/>
+<path class="bar" d="M110,164 H360.3 Q364.3,164 364.3,168 V178 Q364.3,182 360.3,182 H110 Z"/>
+<text class="label" x="102" y="173.0" text-anchor="end" dominant-baseline="central">Stan</text>
+<text class="value" x="370.3" y="173.0" dominant-baseline="central">84.8</text>
+</g>
+<line class="axis" x1="110" x2="110" y1="4" y2="194"/>
+</svg>
+</div>
+<div class="card">
+<h3>Compile time</h3>
+<p class="note">geometric mean over 20 models, s; shorter is better, LLVM highlighted</p>
+<svg class="chart" viewBox="0 0 470 214" role="img" aria-label="Compile time, geometric mean per backend">
+<line class="grid" x1="110.0" x2="110.0" y1="4" y2="194"/>
+<text class="tick" x="110.0" y="208" text-anchor="middle">0</text>
+<line class="grid" x1="170.0" x2="170.0" y1="4" y2="194"/>
+<text class="tick" x="170.0" y="208" text-anchor="middle">2.5</text>
+<line class="grid" x1="230.0" x2="230.0" y1="4" y2="194"/>
+<text class="tick" x="230.0" y="208" text-anchor="middle">5</text>
+<line class="grid" x1="290.0" x2="290.0" y1="4" y2="194"/>
+<text class="tick" x="290.0" y="208" text-anchor="middle">7.5</text>
+<line class="grid" x1="350.0" x2="350.0" y1="4" y2="194"/>
+<text class="tick" x="350.0" y="208" text-anchor="middle">10</text>
+<line class="grid" x1="410.0" x2="410.0" y1="4" y2="194"/>
+<text class="tick" x="410.0" y="208" text-anchor="middle">12.5</text>
+<g class="mark" data-tip="stanli: 0.0168 s (geometric mean), 0.059x the time of LLVM serial">
+<rect class="hit" x="0" y="4.0" width="470" height="26"/>
+<path class="bar" d="M110,8 H110.0 Q111.0,8 111.0,9 V25 Q111.0,26 110.0,26 H110 Z"/>
+<text class="label" x="102" y="17.0" text-anchor="end" dominant-baseline="central">stanli</text>
+<text class="value" x="117.0" y="17.0" dominant-baseline="central">0.0168</text>
+</g>
+<g class="mark" data-tip="LLVM parallel: 0.283 s (geometric mean), 1x the time of LLVM serial">
+<rect class="hit" x="0" y="30.0" width="470" height="26"/>
+<path class="bar emph" d="M110,34 H112.8 Q116.8,34 116.8,38 V48 Q116.8,52 112.8,52 H110 Z"/>
+<text class="label" x="102" y="43.0" text-anchor="end" dominant-baseline="central">LLVM parallel</text>
+<text class="value" x="122.8" y="43.0" dominant-baseline="central">0.283</text>
+</g>
+<g class="mark" data-tip="LLVM serial: 0.283 s (geometric mean)">
+<rect class="hit" x="0" y="56.0" width="470" height="26"/>
+<path class="bar emph" d="M110,60 H112.8 Q116.8,60 116.8,64 V74 Q116.8,78 112.8,78 H110 Z"/>
+<text class="label" x="102" y="69.0" text-anchor="end" dominant-baseline="central">LLVM serial</text>
+<text class="value" x="122.8" y="69.0" dominant-baseline="central">0.283</text>
+</g>
+<g class="mark" data-tip="JAX: 0.627 s (geometric mean), 2.2x the time of LLVM serial">
+<rect class="hit" x="0" y="82.0" width="470" height="26"/>
+<path class="bar" d="M110,86 H121.0 Q125.0,86 125.0,90 V100 Q125.0,104 121.0,104 H110 Z"/>
+<text class="label" x="102" y="95.0" text-anchor="end" dominant-baseline="central">JAX</text>
+<text class="value" x="131.0" y="95.0" dominant-baseline="central">0.627</text>
+</g>
+<g class="mark" data-tip="JAX serial: 0.691 s (geometric mean), 2.4x the time of LLVM serial">
+<rect class="hit" x="0" y="108.0" width="470" height="26"/>
+<path class="bar" d="M110,112 H122.6 Q126.6,112 126.6,116 V126 Q126.6,130 122.6,130 H110 Z"/>
+<text class="label" x="102" y="121.0" text-anchor="end" dominant-baseline="central">JAX serial</text>
+<text class="value" x="132.6" y="121.0" dominant-baseline="central">0.691</text>
+</g>
+<g class="mark" data-tip="numba: 3.49 s (geometric mean), 12x the time of LLVM serial">
+<rect class="hit" x="0" y="134.0" width="470" height="26"/>
+<path class="bar" d="M110,138 H189.8 Q193.8,138 193.8,142 V152 Q193.8,156 189.8,156 H110 Z"/>
+<text class="label" x="102" y="147.0" text-anchor="end" dominant-baseline="central">numba</text>
+<text class="value" x="199.8" y="147.0" dominant-baseline="central">3.49</text>
+</g>
+<g class="mark" data-tip="Stan: 11.2 s (geometric mean), 40x the time of LLVM serial">
+<rect class="hit" x="0" y="160.0" width="470" height="26"/>
+<path class="bar" d="M110,164 H374.8 Q378.8,164 378.8,168 V178 Q378.8,182 374.8,182 H110 Z"/>
+<text class="label" x="102" y="173.0" text-anchor="end" dominant-baseline="central">Stan</text>
+<text class="value" x="384.8" y="173.0" dominant-baseline="central">11.2</text>
+</g>
+<line class="axis" x1="110" x2="110" y1="4" y2="194"/>
+</svg>
+</div>
+</div>
+<div class="scroll"><table><thead><tr><th class="">backend</th><th class="num">µs per call</th><th class="num">vs LLVM serial (range)</th><th class="num">compile s</th><th class="num">vs LLVM serial</th><th class="num">fastest on</th></tr></thead><tbody><tr><td class="">LLVM serial</td><td class="num">16.5</td><td class="num">–</td><td class="num">0.283</td><td class="num">–</td><td class="num">11</td></tr><tr><td class="">LLVM parallel</td><td class="num">18.8</td><td class="num">1.1x (0.96x–2.1x)</td><td class="num">0.283</td><td class="num">1x</td><td class="num">7</td></tr><tr><td class="">numba</td><td class="num">36.3</td><td class="num">2.2x (0.87x–52x)</td><td class="num">3.49</td><td class="num">12x</td><td class="num">1</td></tr><tr><td class="">JAX</td><td class="num">65.7</td><td class="num">4x (0.93x–22x)</td><td class="num">0.627</td><td class="num">2.2x</td><td class="num">0</td></tr><tr><td class="">JAX serial</td><td class="num">62.2</td><td class="num">3.8x (0.93x–17x)</td><td class="num">0.691</td><td class="num">2.4x</td><td class="num">1</td></tr><tr><td class="">Stan</td><td class="num">84.8</td><td class="num">5.1x (1.2x–23x)</td><td class="num">11.2</td><td class="num">40x</td><td class="num">0</td></tr><tr><td class="">stanli</td><td class="num">53.7</td><td class="num">3.2x (1.2x–10x)</td><td class="num">0.0168</td><td class="num">0.059x</td><td class="num">0</td></tr></tbody></table></div>
+<h2>Per model, relative to LLVM serial</h2>
+<p class="note">Each cell: the backend's time divided by LLVM serial's on the same model. Blue: faster than LLVM serial, red: slower; the color saturates at 30x. Hover for the times.</p>
+<svg class="chart legend" viewBox="0 0 420 58" role="img" aria-label="color scale: blue faster than LLVM serial, red slower">
+<rect class="swatch" style="--f:#154e98;--fd:#519ae9" x="30.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#20549c;--fd:#5095e1" x="37.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#2a5ba0;--fd:#5091d9" x="45.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#3462a4;--fd:#4f8dd0" x="52.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#3d69a8;--fd:#4e89c8" x="60.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#4670ac;--fd:#4e84c0" x="67.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#4e77b0;--fd:#4d80b9" x="75.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#577db4;--fd:#4c7cb1" x="82.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#6084b8;--fd:#4b78a9" x="90.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#698bbc;--fd:#4a73a1" x="97.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#7292bf;--fd:#496f99" x="105.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#7b99c3;--fd:#486b92" x="112.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#849fc7;--fd:#47678a" x="120.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#8da6ca;--fd:#466383" x="127.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#96adce;--fd:#455e7b" x="135.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#9fb4d2;--fd:#445a74" x="142.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#a8bbd5;--fd:#43566d" x="150.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#b1c2d9;--fd:#415265" x="157.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#bbc9dc;--fd:#404e5e" x="165.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#c4cfe0;--fd:#3f4a57" x="172.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#ced6e3;--fd:#3d4650" x="180.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#d7dde7;--fd:#3c4249" x="187.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#e1e4ea;--fd:#3a3e42" x="195.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#eaebed;--fd:#393a3b" x="202.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#eeebea;--fd:#3c3939" x="210.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#ebe2e1;--fd:#433b3b" x="217.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#e9d9d7;--fd:#4a3d3d" x="225.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#e6d0ce;--fd:#51403f" x="232.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#e3c7c4;--fd:#584240" x="240.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#e0bebb;--fd:#604442" x="247.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#ddb6b2;--fd:#674644" x="255.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#d9ada8;--fd:#6e4846" x="262.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#d6a49f;--fd:#754a48" x="270.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#d39b96;--fd:#7d4b49" x="277.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#cf938d;--fd:#844d4b" x="285.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#cb8a84;--fd:#8b4f4d" x="292.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#c8817c;--fd:#93514f" x="300.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#c47973;--fd:#9a5351" x="307.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#c0706a;--fd:#a25452" x="315.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#bc6761;--fd:#a95654" x="322.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#b75e59;--fd:#b15756" x="330.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#b35550;--fd:#b85958" x="337.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#af4c48;--fd:#c05a59" x="345.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#aa423f;--fd:#c85c5b" x="352.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#a53836;--fd:#d05d5d" x="360.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#a12d2e;--fd:#d75f5f" x="367.50" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#9c2025;--fd:#df6060" x="375.00" y="18" width="8.00" height="12"/>
+<rect class="swatch" style="--f:#970f1b;--fd:#e76162" x="382.50" y="18" width="8.00" height="12"/>
+<text class="tick" x="30.0" y="44" text-anchor="middle">0.033x</text>
+<text class="tick" x="88.1" y="44" text-anchor="middle">0.1x</text>
+<text class="tick" x="151.9" y="44" text-anchor="middle">0.33x</text>
+<text class="tick" x="210.0" y="44" text-anchor="middle">1x</text>
+<text class="tick" x="268.1" y="44" text-anchor="middle">3x</text>
+<text class="tick" x="331.9" y="44" text-anchor="middle">10x</text>
+<text class="tick" x="390.0" y="44" text-anchor="middle">30x</text>
+<text class="tick" x="30" y="10">← faster than LLVM serial</text>
+<text class="tick" x="390" y="10" text-anchor="end">slower →</text>
+</svg>
+<div class="cards">
+<div class="card">
+<h3>Time per log density + gradient</h3>
+<svg class="chart heat" viewBox="0 0 628 514" role="img" aria-label="Time per log density + gradient relative to LLVM serial, per model">
+<text class="label" x="199.0" y="24" text-anchor="middle">LLVM parallel</text>
+<text class="label" x="277.0" y="24" text-anchor="middle">numba</text>
+<text class="label" x="355.0" y="24" text-anchor="middle">JAX</text>
+<text class="label" x="433.0" y="24" text-anchor="middle">JAX serial</text>
+<text class="label" x="511.0" y="24" text-anchor="middle">Stan</text>
+<text class="label" x="589.0" y="24" text-anchor="middle">stanli</text>
+<text class="label" x="152" y="46.0" text-anchor="end" dominant-baseline="central">births_hsgp</text>
+<g class="mark cell" style="--f:#ecedee;--t:#191919;--fd:#38393a;--td:#efefef" data-tip="births_hsgp, LLVM parallel: 82.3 µs, LLVM serial: 85.6 µs (0.96x)">
+<rect x="161.0" y="35.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="46.0" text-anchor="middle" dominant-baseline="central">0.96x</text>
+</g>
+<g class="mark cell" style="--f:#ebe2e1;--t:#191919;--fd:#423b3b;--td:#efefef" data-tip="births_hsgp, numba: 105 µs, LLVM serial: 85.6 µs (1.2x)">
+<rect x="239.0" y="35.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="46.0" text-anchor="middle" dominant-baseline="central">1.2x</text>
+</g>
+<g class="mark cell" style="--f:#e4c9c7;--t:#191919;--fd:#574140;--td:#efefef" data-tip="births_hsgp, JAX: 157 µs, LLVM serial: 85.6 µs (1.8x)">
+<rect x="317.0" y="35.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="46.0" text-anchor="middle" dominant-baseline="central">1.8x</text>
+</g>
+<g class="mark cell" style="--f:#e8d6d4;--t:#191919;--fd:#4c3e3d;--td:#efefef" data-tip="births_hsgp, JAX serial: 127 µs, LLVM serial: 85.6 µs (1.5x)">
+<rect x="395.0" y="35.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="46.0" text-anchor="middle" dominant-baseline="central">1.5x</text>
+</g>
+<g class="mark cell" style="--f:#d9aca8;--t:#191919;--fd:#6f4846;--td:#efefef" data-tip="births_hsgp, Stan: 250 µs, LLVM serial: 85.6 µs (2.9x)">
+<rect x="473.0" y="35.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="46.0" text-anchor="middle" dominant-baseline="central">2.9x</text>
+</g>
+<g class="mark cell" style="--f:#e6d1ce;--t:#191919;--fd:#513f3e;--td:#efefef" data-tip="births_hsgp, stanli: 139 µs, LLVM serial: 85.6 µs (1.6x)">
+<rect x="551.0" y="35.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="46.0" text-anchor="middle" dominant-baseline="central">1.6x</text>
+</g>
+<text class="label" x="152" y="70.0" text-anchor="end" dominant-baseline="central">bym2_nyc</text>
+<g class="mark cell" style="--f:#efeeee;--t:#191919;--fd:#383838;--td:#efefef" data-tip="bym2_nyc, LLVM parallel: 12.6 µs, LLVM serial: 12.5 µs (1x)">
+<rect x="161.0" y="59.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="70.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#e9dbda;--t:#191919;--fd:#483d3c;--td:#efefef" data-tip="bym2_nyc, numba: 17.1 µs, LLVM serial: 12.5 µs (1.4x)">
+<rect x="239.0" y="59.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="70.0" text-anchor="middle" dominant-baseline="central">1.4x</text>
+</g>
+<g class="mark cell" style="--f:#d7a5a1;--t:#191919;--fd:#744947;--td:#efefef" data-tip="bym2_nyc, JAX: 40.9 µs, LLVM serial: 12.5 µs (3.3x)">
+<rect x="317.0" y="59.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="70.0" text-anchor="middle" dominant-baseline="central">3.3x</text>
+</g>
+<g class="mark cell" style="--f:#dbb0ac;--t:#191919;--fd:#6b4745;--td:#efefef" data-tip="bym2_nyc, JAX serial: 34.4 µs, LLVM serial: 12.5 µs (2.8x)">
+<rect x="395.0" y="59.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="70.0" text-anchor="middle" dominant-baseline="central">2.8x</text>
+</g>
+<g class="mark cell" style="--f:#ba655f;--t:#ffffff;--fd:#ab5655;--td:#efefef" data-tip="bym2_nyc, Stan: 117 µs, LLVM serial: 12.5 µs (9.3x)">
+<rect x="473.0" y="59.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="70.0" text-anchor="middle" dominant-baseline="central">9.3x</text>
+</g>
+<g class="mark cell" style="--f:#d6a49f;--t:#191919;--fd:#764a48;--td:#efefef" data-tip="bym2_nyc, stanli: 42 µs, LLVM serial: 12.5 µs (3.4x)">
+<rect x="551.0" y="59.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="70.0" text-anchor="middle" dominant-baseline="central">3.4x</text>
+</g>
+<text class="label" x="152" y="94.0" text-anchor="end" dominant-baseline="central">gmm_marginalized</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="gmm_marginalized, LLVM parallel: 8.12 µs, LLVM serial: 8.15 µs (1x)">
+<rect x="161.0" y="83.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="94.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#d0948e;--t:#191919;--fd:#834d4b;--td:#efefef" data-tip="gmm_marginalized, numba: 35.5 µs, LLVM serial: 8.15 µs (4.4x)">
+<rect x="239.0" y="83.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="94.0" text-anchor="middle" dominant-baseline="central">4.4x</text>
+</g>
+<g class="mark cell" style="--f:#d5a19d;--t:#191919;--fd:#784a48;--td:#efefef" data-tip="gmm_marginalized, JAX: 28.4 µs, LLVM serial: 8.15 µs (3.5x)">
+<rect x="317.0" y="83.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="94.0" text-anchor="middle" dominant-baseline="central">3.5x</text>
+</g>
+<g class="mark cell" style="--f:#d8aaa5;--t:#191919;--fd:#714847;--td:#efefef" data-tip="gmm_marginalized, JAX serial: 24.9 µs, LLVM serial: 8.15 µs (3.1x)">
+<rect x="395.0" y="83.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="94.0" text-anchor="middle" dominant-baseline="central">3.1x</text>
+</g>
+<g class="mark cell" style="--f:#9d2427;--t:#ffffff;--fd:#dd6060;--td:#0b0b0b" data-tip="gmm_marginalized, Stan: 191 µs, LLVM serial: 8.15 µs (23x)">
+<rect x="473.0" y="83.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="94.0" text-anchor="middle" dominant-baseline="central">23x</text>
+</g>
+<g class="mark cell" style="--f:#b85e59;--t:#ffffff;--fd:#b05756;--td:#efefef" data-tip="gmm_marginalized, stanli: 83.9 µs, LLVM serial: 8.15 µs (10x)">
+<rect x="551.0" y="83.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="94.0" text-anchor="middle" dominant-baseline="central">10x</text>
+</g>
+<text class="label" x="152" y="118.0" text-anchor="end" dominant-baseline="central">irt_survey_zerosum</text>
+<g class="mark cell" style="--f:#e9d9d7;--t:#191919;--fd:#4a3e3d;--td:#efefef" data-tip="irt_survey_zerosum, LLVM parallel: 412 µs, LLVM serial: 289 µs (1.4x)">
+<rect x="161.0" y="107.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="118.0" text-anchor="middle" dominant-baseline="central">1.4x</text>
+</g>
+<g class="mark cell" style="--f:#e7d3d1;--t:#191919;--fd:#4f3f3e;--td:#efefef" data-tip="irt_survey_zerosum, numba: 453 µs, LLVM serial: 289 µs (1.6x)">
+<rect x="239.0" y="107.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="118.0" text-anchor="middle" dominant-baseline="central">1.6x</text>
+</g>
+<g class="mark cell" style="--f:#d6a5a0;--t:#191919;--fd:#754947;--td:#efefef" data-tip="irt_survey_zerosum, JAX: 950 µs, LLVM serial: 289 µs (3.3x)">
+<rect x="317.0" y="107.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="118.0" text-anchor="middle" dominant-baseline="central">3.3x</text>
+</g>
+<g class="mark cell" style="--f:#d9aba6;--t:#191919;--fd:#704846;--td:#efefef" data-tip="irt_survey_zerosum, JAX serial: 865 µs, LLVM serial: 289 µs (3x)">
+<rect x="395.0" y="107.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="118.0" text-anchor="middle" dominant-baseline="central">3x</text>
+</g>
+<g class="mark cell" style="--f:#a63937;--t:#ffffff;--fd:#cf5d5d;--td:#efefef" data-tip="irt_survey_zerosum, Stan: 5202 µs, LLVM serial: 289 µs (18x)">
+<rect x="473.0" y="107.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="118.0" text-anchor="middle" dominant-baseline="central">18x</text>
+</g>
+<g class="mark cell" style="--f:#c8827c;--t:#191919;--fd:#92514f;--td:#efefef" data-tip="irt_survey_zerosum, stanli: 1690 µs, LLVM serial: 289 µs (5.8x)">
+<rect x="551.0" y="107.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="118.0" text-anchor="middle" dominant-baseline="central">5.8x</text>
+</g>
+<text class="label" x="152" y="142.0" text-anchor="end" dominant-baseline="central">negbin_glm</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="negbin_glm, LLVM parallel: 156 µs, LLVM serial: 157 µs (0.99x)">
+<rect x="161.0" y="131.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="142.0" text-anchor="middle" dominant-baseline="central">0.99x</text>
+</g>
+<g class="mark cell" style="--f:#ede7e6;--t:#191919;--fd:#3f3a3a;--td:#efefef" data-tip="negbin_glm, numba: 179 µs, LLVM serial: 157 µs (1.1x)">
+<rect x="239.0" y="131.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="142.0" text-anchor="middle" dominant-baseline="central">1.1x</text>
+</g>
+<g class="mark cell" style="--f:#eaeced;--t:#191919;--fd:#393a3b;--td:#efefef" data-tip="negbin_glm, JAX: 147 µs, LLVM serial: 157 µs (0.93x)">
+<rect x="317.0" y="131.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="142.0" text-anchor="middle" dominant-baseline="central">0.93x</text>
+</g>
+<g class="mark cell" style="--f:#eaebed;--t:#191919;--fd:#393a3b;--td:#efefef" data-tip="negbin_glm, JAX serial: 146 µs, LLVM serial: 157 µs (0.93x)">
+<rect x="395.0" y="131.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="142.0" text-anchor="middle" dominant-baseline="central">0.93x</text>
+</g>
+<g class="mark cell" style="--f:#ece3e3;--t:#191919;--fd:#413b3a;--td:#efefef" data-tip="negbin_glm, Stan: 189 µs, LLVM serial: 157 µs (1.2x)">
+<rect x="473.0" y="131.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="142.0" text-anchor="middle" dominant-baseline="central">1.2x</text>
+</g>
+<g class="mark cell" style="--f:#ece4e3;--t:#191919;--fd:#413b3a;--td:#efefef" data-tip="negbin_glm, stanli: 189 µs, LLVM serial: 157 µs (1.2x)">
+<rect x="551.0" y="131.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="142.0" text-anchor="middle" dominant-baseline="central">1.2x</text>
+</g>
+<text class="label" x="152" y="166.0" text-anchor="end" dominant-baseline="central">pmf_movielens</text>
+<g class="mark cell" style="--f:#eeeded;--t:#191919;--fd:#3a3938;--td:#efefef" data-tip="pmf_movielens, LLVM parallel: 1219 µs, LLVM serial: 1178 µs (1x)">
+<rect x="161.0" y="155.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="166.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#e6e8ec;--t:#191919;--fd:#3a3c3f;--td:#efefef" data-tip="pmf_movielens, numba: 1028 µs, LLVM serial: 1178 µs (0.87x)">
+<rect x="239.0" y="155.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="166.0" text-anchor="middle" dominant-baseline="central">0.87x</text>
+</g>
+<g class="mark cell" style="--f:#e4ccc9;--t:#191919;--fd:#55413f;--td:#efefef" data-tip="pmf_movielens, JAX: 2063 µs, LLVM serial: 1178 µs (1.8x)">
+<rect x="317.0" y="155.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="166.0" text-anchor="middle" dominant-baseline="central">1.8x</text>
+</g>
+<g class="mark cell" style="--f:#dfbdba;--t:#191919;--fd:#614442;--td:#efefef" data-tip="pmf_movielens, JAX serial: 2622 µs, LLVM serial: 1178 µs (2.2x)">
+<rect x="395.0" y="155.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="166.0" text-anchor="middle" dominant-baseline="central">2.2x</text>
+</g>
+<g class="mark cell" style="--f:#c67d77;--t:#191919;--fd:#965250;--td:#efefef" data-tip="pmf_movielens, Stan: 7403 µs, LLVM serial: 1178 µs (6.3x)">
+<rect x="473.0" y="155.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="166.0" text-anchor="middle" dominant-baseline="central">6.3x</text>
+</g>
+<g class="mark cell" style="--f:#d0948f;--t:#191919;--fd:#834d4b;--td:#efefef" data-tip="pmf_movielens, stanli: 5088 µs, LLVM serial: 1178 µs (4.3x)">
+<rect x="551.0" y="155.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="166.0" text-anchor="middle" dominant-baseline="central">4.3x</text>
+</g>
+<text class="label" x="152" y="190.0" text-anchor="end" dominant-baseline="central">rugby</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="rugby, LLVM parallel: 1.26 µs, LLVM serial: 1.26 µs (1x)">
+<rect x="161.0" y="179.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="190.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#e7d3d1;--t:#191919;--fd:#4f3f3e;--td:#efefef" data-tip="rugby, numba: 1.97 µs, LLVM serial: 1.26 µs (1.6x)">
+<rect x="239.0" y="179.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="190.0" text-anchor="middle" dominant-baseline="central">1.6x</text>
+</g>
+<g class="mark cell" style="--f:#b9625d;--t:#ffffff;--fd:#ad5755;--td:#efefef" data-tip="rugby, JAX: 12.2 µs, LLVM serial: 1.26 µs (9.7x)">
+<rect x="317.0" y="179.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="190.0" text-anchor="middle" dominant-baseline="central">9.7x</text>
+</g>
+<g class="mark cell" style="--f:#b04f4b;--t:#ffffff;--fd:#bd5a59;--td:#efefef" data-tip="rugby, JAX serial: 16.4 µs, LLVM serial: 1.26 µs (13x)">
+<rect x="395.0" y="179.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="190.0" text-anchor="middle" dominant-baseline="central">13x</text>
+</g>
+<g class="mark cell" style="--f:#c8837d;--t:#191919;--fd:#91504f;--td:#efefef" data-tip="rugby, Stan: 7.24 µs, LLVM serial: 1.26 µs (5.7x)">
+<rect x="473.0" y="179.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="190.0" text-anchor="middle" dominant-baseline="central">5.7x</text>
+</g>
+<g class="mark cell" style="--f:#cf938d;--t:#191919;--fd:#844d4b;--td:#efefef" data-tip="rugby, stanli: 5.62 µs, LLVM serial: 1.26 µs (4.4x)">
+<rect x="551.0" y="179.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="190.0" text-anchor="middle" dominant-baseline="central">4.4x</text>
+</g>
+<text class="label" x="152" y="214.0" text-anchor="end" dominant-baseline="central">sde_euler_maruyama</text>
+<g class="mark cell" style="--f:#eeeeef;--t:#191919;--fd:#383839;--td:#efefef" data-tip="sde_euler_maruyama, LLVM parallel: 0.769 µs, LLVM serial: 0.781 µs (0.98x)">
+<rect x="161.0" y="203.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="214.0" text-anchor="middle" dominant-baseline="central">0.98x</text>
+</g>
+<g class="mark cell" style="--f:#e6d1cf;--t:#191919;--fd:#513f3e;--td:#efefef" data-tip="sde_euler_maruyama, numba: 1.26 µs, LLVM serial: 0.781 µs (1.6x)">
+<rect x="239.0" y="203.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="214.0" text-anchor="middle" dominant-baseline="central">1.6x</text>
+</g>
+<g class="mark cell" style="--f:#b35550;--t:#ffffff;--fd:#b85958;--td:#efefef" data-tip="sde_euler_maruyama, JAX: 9.28 µs, LLVM serial: 0.781 µs (12x)">
+<rect x="317.0" y="203.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="214.0" text-anchor="middle" dominant-baseline="central">12x</text>
+</g>
+<g class="mark cell" style="--f:#a73c3a;--t:#ffffff;--fd:#cc5d5c;--td:#efefef" data-tip="sde_euler_maruyama, JAX serial: 13.5 µs, LLVM serial: 0.781 µs (17x)">
+<rect x="395.0" y="203.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="214.0" text-anchor="middle" dominant-baseline="central">17x</text>
+</g>
+<g class="mark cell" style="--f:#b8605b;--t:#ffffff;--fd:#af5756;--td:#efefef" data-tip="sde_euler_maruyama, Stan: 7.82 µs, LLVM serial: 0.781 µs (10x)">
+<rect x="473.0" y="203.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="214.0" text-anchor="middle" dominant-baseline="central">10x</text>
+</g>
+<g class="mark cell" style="--f:#c47974;--t:#191919;--fd:#9a5250;--td:#efefef" data-tip="sde_euler_maruyama, stanli: 5.23 µs, LLVM serial: 0.781 µs (6.7x)">
+<rect x="551.0" y="203.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="214.0" text-anchor="middle" dominant-baseline="central">6.7x</text>
+</g>
+<text class="label" x="152" y="238.0" text-anchor="end" dominant-baseline="central">stochastic_volatility</text>
+<g class="mark cell" style="--f:#e7d4d2;--t:#191919;--fd:#4e3f3e;--td:#efefef" data-tip="stochastic_volatility, LLVM parallel: 26.6 µs, LLVM serial: 17.2 µs (1.5x)">
+<rect x="161.0" y="227.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="238.0" text-anchor="middle" dominant-baseline="central">1.5x</text>
+</g>
+<g class="mark cell" style="--f:#e3c8c5;--t:#191919;--fd:#584140;--td:#efefef" data-tip="stochastic_volatility, numba: 32.1 µs, LLVM serial: 17.2 µs (1.9x)">
+<rect x="239.0" y="227.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="238.0" text-anchor="middle" dominant-baseline="central">1.9x</text>
+</g>
+<g class="mark cell" style="--f:#cd8f89;--t:#191919;--fd:#874e4c;--td:#efefef" data-tip="stochastic_volatility, JAX: 81.4 µs, LLVM serial: 17.2 µs (4.7x)">
+<rect x="317.0" y="227.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="238.0" text-anchor="middle" dominant-baseline="central">4.7x</text>
+</g>
+<g class="mark cell" style="--f:#d39c97;--t:#191919;--fd:#7c4b49;--td:#efefef" data-tip="stochastic_volatility, JAX serial: 65.6 µs, LLVM serial: 17.2 µs (3.8x)">
+<rect x="395.0" y="227.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="238.0" text-anchor="middle" dominant-baseline="central">3.8x</text>
+</g>
+<g class="mark cell" style="--f:#d29994;--t:#191919;--fd:#7e4c4a;--td:#efefef" data-tip="stochastic_volatility, Stan: 68.4 µs, LLVM serial: 17.2 µs (4x)">
+<rect x="473.0" y="227.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="238.0" text-anchor="middle" dominant-baseline="central">4x</text>
+</g>
+<g class="mark cell" style="--f:#dbb1ac;--t:#191919;--fd:#6b4745;--td:#efefef" data-tip="stochastic_volatility, stanli: 46.9 µs, LLVM serial: 17.2 µs (2.7x)">
+<rect x="551.0" y="227.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="238.0" text-anchor="middle" dominant-baseline="central">2.7x</text>
+</g>
+<text class="label" x="152" y="262.0" text-anchor="end" dominant-baseline="central">survival_piecewise</text>
+<g class="mark cell" style="--f:#e9dbda;--t:#191919;--fd:#483d3c;--td:#efefef" data-tip="survival_piecewise, LLVM parallel: 230 µs, LLVM serial: 168 µs (1.4x)">
+<rect x="161.0" y="251.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="262.0" text-anchor="middle" dominant-baseline="central">1.4x</text>
+</g>
+<g class="mark cell" style="--f:#e7d3d1;--t:#191919;--fd:#4e3f3e;--td:#efefef" data-tip="survival_piecewise, numba: 261 µs, LLVM serial: 168 µs (1.6x)">
+<rect x="239.0" y="251.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="262.0" text-anchor="middle" dominant-baseline="central">1.6x</text>
+</g>
+<g class="mark cell" style="--f:#e1c0bd;--t:#191919;--fd:#5e4342;--td:#efefef" data-tip="survival_piecewise, JAX: 355 µs, LLVM serial: 168 µs (2.1x)">
+<rect x="317.0" y="251.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="262.0" text-anchor="middle" dominant-baseline="central">2.1x</text>
+</g>
+<g class="mark cell" style="--f:#e1c3bf;--t:#191919;--fd:#5c4341;--td:#efefef" data-tip="survival_piecewise, JAX serial: 342 µs, LLVM serial: 168 µs (2x)">
+<rect x="395.0" y="251.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="262.0" text-anchor="middle" dominant-baseline="central">2x</text>
+</g>
+<g class="mark cell" style="--f:#d29a94;--t:#191919;--fd:#7e4c4a;--td:#efefef" data-tip="survival_piecewise, Stan: 665 µs, LLVM serial: 168 µs (4x)">
+<rect x="473.0" y="251.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="262.0" text-anchor="middle" dominant-baseline="central">4x</text>
+</g>
+<g class="mark cell" style="--f:#dbb2ae;--t:#191919;--fd:#6a4745;--td:#efefef" data-tip="survival_piecewise, stanli: 448 µs, LLVM serial: 168 µs (2.7x)">
+<rect x="551.0" y="251.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="262.0" text-anchor="middle" dominant-baseline="central">2.7x</text>
+</g>
+<text class="label" x="152" y="286.0" text-anchor="end" dominant-baseline="central">arK</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="arK, LLVM parallel: 1.19 µs, LLVM serial: 1.18 µs (1x)">
+<rect x="161.0" y="275.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="286.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#e8d7d5;--t:#191919;--fd:#4b3e3d;--td:#efefef" data-tip="arK, numba: 1.73 µs, LLVM serial: 1.18 µs (1.5x)">
+<rect x="239.0" y="275.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="286.0" text-anchor="middle" dominant-baseline="central">1.5x</text>
+</g>
+<g class="mark cell" style="--f:#c0706a;--t:#191919;--fd:#a15452;--td:#efefef" data-tip="arK, JAX: 9.17 µs, LLVM serial: 1.18 µs (7.8x)">
+<rect x="317.0" y="275.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="286.0" text-anchor="middle" dominant-baseline="central">7.8x</text>
+</g>
+<g class="mark cell" style="--f:#b35651;--t:#ffffff;--fd:#b85958;--td:#efefef" data-tip="arK, JAX serial: 14 µs, LLVM serial: 1.18 µs (12x)">
+<rect x="395.0" y="275.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="286.0" text-anchor="middle" dominant-baseline="central">12x</text>
+</g>
+<g class="mark cell" style="--f:#cf918c;--t:#191919;--fd:#854e4c;--td:#efefef" data-tip="arK, Stan: 5.34 µs, LLVM serial: 1.18 µs (4.5x)">
+<rect x="473.0" y="275.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="286.0" text-anchor="middle" dominant-baseline="central">4.5x</text>
+</g>
+<g class="mark cell" style="--f:#d0958f;--t:#191919;--fd:#824d4b;--td:#efefef" data-tip="arK, stanli: 5.07 µs, LLVM serial: 1.18 µs (4.3x)">
+<rect x="551.0" y="275.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="286.0" text-anchor="middle" dominant-baseline="central">4.3x</text>
+</g>
+<text class="label" x="152" y="310.0" text-anchor="end" dominant-baseline="central">diamonds</text>
+<g class="mark cell" style="--f:#eeedec;--t:#191919;--fd:#3a3939;--td:#efefef" data-tip="diamonds, LLVM parallel: 18.8 µs, LLVM serial: 18.1 µs (1x)">
+<rect x="161.0" y="299.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="310.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#ebe2e1;--t:#191919;--fd:#433b3b;--td:#efefef" data-tip="diamonds, numba: 22.4 µs, LLVM serial: 18.1 µs (1.2x)">
+<rect x="239.0" y="299.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="310.0" text-anchor="middle" dominant-baseline="central">1.2x</text>
+</g>
+<g class="mark cell" style="--f:#dfbbb7;--t:#191919;--fd:#634543;--td:#efefef" data-tip="diamonds, JAX: 41.9 µs, LLVM serial: 18.1 µs (2.3x)">
+<rect x="317.0" y="299.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="310.0" text-anchor="middle" dominant-baseline="central">2.3x</text>
+</g>
+<g class="mark cell" style="--f:#e1c1be;--t:#191919;--fd:#5d4342;--td:#efefef" data-tip="diamonds, JAX serial: 37.8 µs, LLVM serial: 18.1 µs (2.1x)">
+<rect x="395.0" y="299.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="310.0" text-anchor="middle" dominant-baseline="central">2.1x</text>
+</g>
+<g class="mark cell" style="--f:#e3c9c6;--t:#191919;--fd:#574140;--td:#efefef" data-tip="diamonds, Stan: 33.4 µs, LLVM serial: 18.1 µs (1.8x)">
+<rect x="473.0" y="299.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="310.0" text-anchor="middle" dominant-baseline="central">1.8x</text>
+</g>
+<g class="mark cell" style="--f:#e2c5c2;--t:#191919;--fd:#5a4241;--td:#efefef" data-tip="diamonds, stanli: 35.4 µs, LLVM serial: 18.1 µs (2x)">
+<rect x="551.0" y="299.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="310.0" text-anchor="middle" dominant-baseline="central">2x</text>
+</g>
+<text class="label" x="152" y="334.0" text-anchor="end" dominant-baseline="central">eight_schools_nc</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="eight_schools_nc, LLVM parallel: 0.566 µs, LLVM serial: 0.567 µs (1x)">
+<rect x="161.0" y="323.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="334.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#e9dbd9;--t:#191919;--fd:#483d3c;--td:#efefef" data-tip="eight_schools_nc, numba: 0.78 µs, LLVM serial: 0.567 µs (1.4x)">
+<rect x="239.0" y="323.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="334.0" text-anchor="middle" dominant-baseline="central">1.4x</text>
+</g>
+<g class="mark cell" style="--f:#b8605a;--t:#ffffff;--fd:#b05756;--td:#efefef" data-tip="eight_schools_nc, JAX: 5.74 µs, LLVM serial: 0.567 µs (10x)">
+<rect x="317.0" y="323.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="334.0" text-anchor="middle" dominant-baseline="central">10x</text>
+</g>
+<g class="mark cell" style="--f:#b85f5a;--t:#ffffff;--fd:#b05756;--td:#efefef" data-tip="eight_schools_nc, JAX serial: 5.75 µs, LLVM serial: 0.567 µs (10x)">
+<rect x="395.0" y="323.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="334.0" text-anchor="middle" dominant-baseline="central">10x</text>
+</g>
+<g class="mark cell" style="--f:#bc6862;--t:#ffffff;--fd:#a85654;--td:#efefef" data-tip="eight_schools_nc, Stan: 5.02 µs, LLVM serial: 0.567 µs (8.9x)">
+<rect x="473.0" y="323.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="334.0" text-anchor="middle" dominant-baseline="central">8.9x</text>
+</g>
+<g class="mark cell" style="--f:#c0706a;--t:#191919;--fd:#a25452;--td:#efefef" data-tip="eight_schools_nc, stanli: 4.41 µs, LLVM serial: 0.567 µs (7.8x)">
+<rect x="551.0" y="323.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="334.0" text-anchor="middle" dominant-baseline="central">7.8x</text>
+</g>
+<text class="label" x="152" y="358.0" text-anchor="end" dominant-baseline="central">election88</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="election88, LLVM parallel: 139 µs, LLVM serial: 139 µs (1x)">
+<rect x="161.0" y="347.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="358.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#e4cbc9;--t:#191919;--fd:#554140;--td:#efefef" data-tip="election88, numba: 246 µs, LLVM serial: 139 µs (1.8x)">
+<rect x="239.0" y="347.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="358.0" text-anchor="middle" dominant-baseline="central">1.8x</text>
+</g>
+<g class="mark cell" style="--f:#e6d1cf;--t:#191919;--fd:#503f3e;--td:#efefef" data-tip="election88, JAX: 222 µs, LLVM serial: 139 µs (1.6x)">
+<rect x="317.0" y="347.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="358.0" text-anchor="middle" dominant-baseline="central">1.6x</text>
+</g>
+<g class="mark cell" style="--f:#ebe1e0;--t:#191919;--fd:#433b3b;--td:#efefef" data-tip="election88, JAX serial: 173 µs, LLVM serial: 139 µs (1.2x)">
+<rect x="395.0" y="347.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="358.0" text-anchor="middle" dominant-baseline="central">1.2x</text>
+</g>
+<g class="mark cell" style="--f:#dfbcb9;--t:#191919;--fd:#614443;--td:#efefef" data-tip="election88, Stan: 311 µs, LLVM serial: 139 µs (2.2x)">
+<rect x="473.0" y="347.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="358.0" text-anchor="middle" dominant-baseline="central">2.2x</text>
+</g>
+<g class="mark cell" style="--f:#e6d0ce;--t:#191919;--fd:#51403e;--td:#efefef" data-tip="election88, stanli: 226 µs, LLVM serial: 139 µs (1.6x)">
+<rect x="551.0" y="347.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="358.0" text-anchor="middle" dominant-baseline="central">1.6x</text>
+</g>
+<text class="label" x="152" y="382.0" text-anchor="end" dominant-baseline="central">garch11</text>
+<g class="mark cell" style="--f:#e0bfbc;--t:#191919;--fd:#5f4342;--td:#efefef" data-tip="garch11, LLVM parallel: 4.96 µs, LLVM serial: 2.32 µs (2.1x)">
+<rect x="161.0" y="371.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="382.0" text-anchor="middle" dominant-baseline="central">2.1x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="garch11, numba: 120 µs, LLVM serial: 2.32 µs (52x)">
+<rect x="239.0" y="371.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="382.0" text-anchor="middle" dominant-baseline="central">52x</text>
+</g>
+<g class="mark cell" style="--f:#a02b2c;--t:#ffffff;--fd:#d95f5f;--td:#0b0b0b" data-tip="garch11, JAX: 50.1 µs, LLVM serial: 2.32 µs (22x)">
+<rect x="317.0" y="371.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="382.0" text-anchor="middle" dominant-baseline="central">22x</text>
+</g>
+<g class="mark cell" style="--f:#b65b56;--t:#ffffff;--fd:#b45857;--td:#efefef" data-tip="garch11, JAX serial: 25.3 µs, LLVM serial: 2.32 µs (11x)">
+<rect x="395.0" y="371.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="382.0" text-anchor="middle" dominant-baseline="central">11x</text>
+</g>
+<g class="mark cell" style="--f:#c8827d;--t:#191919;--fd:#92514f;--td:#efefef" data-tip="garch11, Stan: 13.4 µs, LLVM serial: 2.32 µs (5.8x)">
+<rect x="473.0" y="371.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="382.0" text-anchor="middle" dominant-baseline="central">5.8x</text>
+</g>
+<g class="mark cell" style="--f:#c9847e;--t:#191919;--fd:#91504e;--td:#efefef" data-tip="garch11, stanli: 13.1 µs, LLVM serial: 2.32 µs (5.6x)">
+<rect x="551.0" y="371.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="382.0" text-anchor="middle" dominant-baseline="central">5.6x</text>
+</g>
+<text class="label" x="152" y="406.0" text-anchor="end" dominant-baseline="central">gp_pois_regr</text>
+<g class="mark cell" style="--f:#eeefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="gp_pois_regr, LLVM parallel: 1.97 µs, LLVM serial: 1.98 µs (0.99x)">
+<rect x="161.0" y="395.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="406.0" text-anchor="middle" dominant-baseline="central">0.99x</text>
+</g>
+<g class="mark cell" style="--f:#deb9b5;--t:#191919;--fd:#644543;--td:#efefef" data-tip="gp_pois_regr, numba: 4.73 µs, LLVM serial: 1.98 µs (2.4x)">
+<rect x="239.0" y="395.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="406.0" text-anchor="middle" dominant-baseline="central">2.4x</text>
+</g>
+<g class="mark cell" style="--f:#c0706a;--t:#191919;--fd:#a25452;--td:#efefef" data-tip="gp_pois_regr, JAX: 15.5 µs, LLVM serial: 1.98 µs (7.8x)">
+<rect x="317.0" y="395.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="406.0" text-anchor="middle" dominant-baseline="central">7.8x</text>
+</g>
+<g class="mark cell" style="--f:#c2756f;--t:#191919;--fd:#9d5351;--td:#efefef" data-tip="gp_pois_regr, JAX serial: 14.2 µs, LLVM serial: 1.98 µs (7.1x)">
+<rect x="395.0" y="395.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="406.0" text-anchor="middle" dominant-baseline="central">7.1x</text>
+</g>
+<g class="mark cell" style="--f:#d39b96;--t:#191919;--fd:#7d4b49;--td:#efefef" data-tip="gp_pois_regr, Stan: 7.61 µs, LLVM serial: 1.98 µs (3.8x)">
+<rect x="473.0" y="395.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="406.0" text-anchor="middle" dominant-baseline="central">3.8x</text>
+</g>
+<g class="mark cell" style="--f:#d7a7a2;--t:#191919;--fd:#734947;--td:#efefef" data-tip="gp_pois_regr, stanli: 6.36 µs, LLVM serial: 1.98 µs (3.2x)">
+<rect x="551.0" y="395.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="406.0" text-anchor="middle" dominant-baseline="central">3.2x</text>
+</g>
+<text class="label" x="152" y="430.0" text-anchor="end" dominant-baseline="central">hmm_example</text>
+<g class="mark cell" style="--f:#e3c8c6;--t:#191919;--fd:#574140;--td:#efefef" data-tip="hmm_example, LLVM parallel: 16.3 µs, LLVM serial: 8.76 µs (1.9x)">
+<rect x="161.0" y="419.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="430.0" text-anchor="middle" dominant-baseline="central">1.9x</text>
+</g>
+<g class="mark cell" style="--f:#b2524e;--t:#ffffff;--fd:#bb5958;--td:#efefef" data-tip="hmm_example, numba: 109 µs, LLVM serial: 8.76 µs (12x)">
+<rect x="239.0" y="419.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="430.0" text-anchor="middle" dominant-baseline="central">12x</text>
+</g>
+<g class="mark cell" style="--f:#d7a6a2;--t:#191919;--fd:#744947;--td:#efefef" data-tip="hmm_example, JAX: 28.2 µs, LLVM serial: 8.76 µs (3.2x)">
+<rect x="317.0" y="419.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="430.0" text-anchor="middle" dominant-baseline="central">3.2x</text>
+</g>
+<g class="mark cell" style="--f:#daaeaa;--t:#191919;--fd:#6d4746;--td:#efefef" data-tip="hmm_example, JAX serial: 24.8 µs, LLVM serial: 8.76 µs (2.8x)">
+<rect x="395.0" y="419.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="430.0" text-anchor="middle" dominant-baseline="central">2.8x</text>
+</g>
+<g class="mark cell" style="--f:#d6a39e;--t:#191919;--fd:#774a48;--td:#efefef" data-tip="hmm_example, Stan: 29.9 µs, LLVM serial: 8.76 µs (3.4x)">
+<rect x="473.0" y="419.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="430.0" text-anchor="middle" dominant-baseline="central">3.4x</text>
+</g>
+<g class="mark cell" style="--f:#ebe2e1;--t:#191919;--fd:#433b3b;--td:#efefef" data-tip="hmm_example, stanli: 10.8 µs, LLVM serial: 8.76 µs (1.2x)">
+<rect x="551.0" y="419.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="430.0" text-anchor="middle" dominant-baseline="central">1.2x</text>
+</g>
+<text class="label" x="152" y="454.0" text-anchor="end" dominant-baseline="central">horseshoe_prostate</text>
+<g class="mark cell" style="--f:#eeebea;--t:#191919;--fd:#3c3939;--td:#efefef" data-tip="horseshoe_prostate, LLVM parallel: 130 µs, LLVM serial: 121 µs (1.1x)">
+<rect x="161.0" y="443.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="454.0" text-anchor="middle" dominant-baseline="central">1.1x</text>
+</g>
+<g class="mark cell" style="--f:#e3c9c6;--t:#191919;--fd:#574140;--td:#efefef" data-tip="horseshoe_prostate, numba: 224 µs, LLVM serial: 121 µs (1.8x)">
+<rect x="239.0" y="443.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="454.0" text-anchor="middle" dominant-baseline="central">1.8x</text>
+</g>
+<g class="mark cell" style="--f:#cf928d;--t:#191919;--fd:#844d4b;--td:#efefef" data-tip="horseshoe_prostate, JAX: 540 µs, LLVM serial: 121 µs (4.4x)">
+<rect x="317.0" y="443.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="454.0" text-anchor="middle" dominant-baseline="central">4.4x</text>
+</g>
+<g class="mark cell" style="--f:#d29993;--t:#191919;--fd:#7f4c4a;--td:#efefef" data-tip="horseshoe_prostate, JAX serial: 488 µs, LLVM serial: 121 µs (4x)">
+<rect x="395.0" y="443.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="454.0" text-anchor="middle" dominant-baseline="central">4x</text>
+</g>
+<g class="mark cell" style="--f:#d29993;--t:#191919;--fd:#7f4c4a;--td:#efefef" data-tip="horseshoe_prostate, Stan: 488 µs, LLVM serial: 121 µs (4x)">
+<rect x="473.0" y="443.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="454.0" text-anchor="middle" dominant-baseline="central">4x</text>
+</g>
+<g class="mark cell" style="--f:#dfbbb8;--t:#191919;--fd:#624443;--td:#efefef" data-tip="horseshoe_prostate, stanli: 278 µs, LLVM serial: 121 µs (2.3x)">
+<rect x="551.0" y="443.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="454.0" text-anchor="middle" dominant-baseline="central">2.3x</text>
+</g>
+<text class="label" x="152" y="478.0" text-anchor="end" dominant-baseline="central">irt_2pl</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="irt_2pl, LLVM parallel: 15.2 µs, LLVM serial: 15 µs (1x)">
+<rect x="161.0" y="467.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="478.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#d7a7a3;--t:#191919;--fd:#734947;--td:#efefef" data-tip="irt_2pl, numba: 47.7 µs, LLVM serial: 15 µs (3.2x)">
+<rect x="239.0" y="467.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="478.0" text-anchor="middle" dominant-baseline="central">3.2x</text>
+</g>
+<g class="mark cell" style="--f:#e5cecb;--t:#191919;--fd:#53403f;--td:#efefef" data-tip="irt_2pl, JAX: 25.6 µs, LLVM serial: 15 µs (1.7x)">
+<rect x="317.0" y="467.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="478.0" text-anchor="middle" dominant-baseline="central">1.7x</text>
+</g>
+<g class="mark cell" style="--f:#e7d4d2;--t:#191919;--fd:#4e3f3e;--td:#efefef" data-tip="irt_2pl, JAX serial: 23.2 µs, LLVM serial: 15 µs (1.5x)">
+<rect x="395.0" y="467.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="478.0" text-anchor="middle" dominant-baseline="central">1.5x</text>
+</g>
+<g class="mark cell" style="--f:#d39d98;--t:#191919;--fd:#7b4b49;--td:#efefef" data-tip="irt_2pl, Stan: 56 µs, LLVM serial: 15 µs (3.7x)">
+<rect x="473.0" y="467.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="478.0" text-anchor="middle" dominant-baseline="central">3.7x</text>
+</g>
+<g class="mark cell" style="--f:#e1c2bf;--t:#191919;--fd:#5c4341;--td:#efefef" data-tip="irt_2pl, stanli: 30.7 µs, LLVM serial: 15 µs (2x)">
+<rect x="551.0" y="467.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="478.0" text-anchor="middle" dominant-baseline="central">2x</text>
+</g>
+<text class="label" x="152" y="502.0" text-anchor="end" dominant-baseline="central">radon</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="radon, LLVM parallel: 13.6 µs, LLVM serial: 13.7 µs (1x)">
+<rect x="161.0" y="491.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="502.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#e0bebb;--t:#191919;--fd:#604442;--td:#efefef" data-tip="radon, numba: 29.7 µs, LLVM serial: 13.7 µs (2.2x)">
+<rect x="239.0" y="491.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="502.0" text-anchor="middle" dominant-baseline="central">2.2x</text>
+</g>
+<g class="mark cell" style="--f:#c57b76;--t:#191919;--fd:#985250;--td:#efefef" data-tip="radon, JAX: 88.3 µs, LLVM serial: 13.7 µs (6.5x)">
+<rect x="317.0" y="491.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="502.0" text-anchor="middle" dominant-baseline="central">6.5x</text>
+</g>
+<g class="mark cell" style="--f:#c8837d;--t:#191919;--fd:#91504f;--td:#efefef" data-tip="radon, JAX serial: 78.1 µs, LLVM serial: 13.7 µs (5.7x)">
+<rect x="395.0" y="491.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="502.0" text-anchor="middle" dominant-baseline="central">5.7x</text>
+</g>
+<g class="mark cell" style="--f:#b55a55;--t:#ffffff;--fd:#b45857;--td:#efefef" data-tip="radon, Stan: 151 µs, LLVM serial: 13.7 µs (11x)">
+<rect x="473.0" y="491.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="502.0" text-anchor="middle" dominant-baseline="central">11x</text>
+</g>
+<g class="mark cell" style="--f:#d09590;--t:#191919;--fd:#824d4b;--td:#efefef" data-tip="radon, stanli: 58 µs, LLVM serial: 13.7 µs (4.2x)">
+<rect x="551.0" y="491.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="502.0" text-anchor="middle" dominant-baseline="central">4.2x</text>
+</g>
+</svg>
+</div>
+<div class="card">
+<h3>Compile time</h3>
+<svg class="chart heat" viewBox="0 0 628 514" role="img" aria-label="Compile time relative to LLVM serial, per model">
+<text class="label" x="199.0" y="24" text-anchor="middle">LLVM parallel</text>
+<text class="label" x="277.0" y="24" text-anchor="middle">numba</text>
+<text class="label" x="355.0" y="24" text-anchor="middle">JAX</text>
+<text class="label" x="433.0" y="24" text-anchor="middle">JAX serial</text>
+<text class="label" x="511.0" y="24" text-anchor="middle">Stan</text>
+<text class="label" x="589.0" y="24" text-anchor="middle">stanli</text>
+<text class="label" x="152" y="46.0" text-anchor="end" dominant-baseline="central">births_hsgp</text>
+<g class="mark cell" style="--f:#eeeeef;--t:#191919;--fd:#383839;--td:#efefef" data-tip="births_hsgp, LLVM parallel: 0.785 s, LLVM serial: 0.799 s (0.98x)">
+<rect x="161.0" y="35.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="46.0" text-anchor="middle" dominant-baseline="central">0.98x</text>
+</g>
+<g class="mark cell" style="--f:#c47973;--t:#191919;--fd:#9a5251;--td:#efefef" data-tip="births_hsgp, numba: 5.37 s, LLVM serial: 0.799 s (6.7x)">
+<rect x="239.0" y="35.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="46.0" text-anchor="middle" dominant-baseline="central">6.7x</text>
+</g>
+<g class="mark cell" style="--f:#dcb4b0;--t:#191919;--fd:#684644;--td:#efefef" data-tip="births_hsgp, JAX: 2.05 s, LLVM serial: 0.799 s (2.6x)">
+<rect x="317.0" y="35.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="46.0" text-anchor="middle" dominant-baseline="central">2.6x</text>
+</g>
+<g class="mark cell" style="--f:#d9aba7;--t:#191919;--fd:#704846;--td:#efefef" data-tip="births_hsgp, JAX serial: 2.38 s, LLVM serial: 0.799 s (3x)">
+<rect x="395.0" y="35.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="46.0" text-anchor="middle" dominant-baseline="central">3x</text>
+</g>
+<g class="mark cell" style="--f:#a73c3a;--t:#ffffff;--fd:#cc5d5c;--td:#efefef" data-tip="births_hsgp, Stan: 13.8 s, LLVM serial: 0.799 s (17x)">
+<rect x="473.0" y="35.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="46.0" text-anchor="middle" dominant-baseline="central">17x</text>
+</g>
+<g class="mark cell" style="--f:#134c97;--t:#ffffff;--fd:#519beb;--td:#0b0b0b" data-tip="births_hsgp, stanli: 0.0278 s, LLVM serial: 0.799 s (0.035x)">
+<rect x="551.0" y="35.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="46.0" text-anchor="middle" dominant-baseline="central">0.035x</text>
+</g>
+<text class="label" x="152" y="70.0" text-anchor="end" dominant-baseline="central">bym2_nyc</text>
+<g class="mark cell" style="--f:#eeefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="bym2_nyc, LLVM parallel: 0.207 s, LLVM serial: 0.209 s (0.99x)">
+<rect x="161.0" y="59.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="70.0" text-anchor="middle" dominant-baseline="central">0.99x</text>
+</g>
+<g class="mark cell" style="--f:#be6d67;--t:#191919;--fd:#a45553;--td:#efefef" data-tip="bym2_nyc, numba: 1.7 s, LLVM serial: 0.209 s (8.2x)">
+<rect x="239.0" y="59.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="70.0" text-anchor="middle" dominant-baseline="central">8.2x</text>
+</g>
+<g class="mark cell" style="--f:#deb8b4;--t:#191919;--fd:#654544;--td:#efefef" data-tip="bym2_nyc, JAX: 0.503 s, LLVM serial: 0.209 s (2.4x)">
+<rect x="317.0" y="59.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="70.0" text-anchor="middle" dominant-baseline="central">2.4x</text>
+</g>
+<g class="mark cell" style="--f:#daafab;--t:#191919;--fd:#6c4745;--td:#efefef" data-tip="bym2_nyc, JAX serial: 0.581 s, LLVM serial: 0.209 s (2.8x)">
+<rect x="395.0" y="59.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="70.0" text-anchor="middle" dominant-baseline="central">2.8x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="bym2_nyc, Stan: 10.7 s, LLVM serial: 0.209 s (52x)">
+<rect x="473.0" y="59.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="70.0" text-anchor="middle" dominant-baseline="central">52x</text>
+</g>
+<g class="mark cell" style="--f:#3161a3;--t:#ffffff;--fd:#4f8ed2;--td:#0b0b0b" data-tip="bym2_nyc, stanli: 0.011 s, LLVM serial: 0.209 s (0.053x)">
+<rect x="551.0" y="59.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="70.0" text-anchor="middle" dominant-baseline="central">0.053x</text>
+</g>
+<text class="label" x="152" y="94.0" text-anchor="end" dominant-baseline="central">gmm_marginalized</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="gmm_marginalized, LLVM parallel: 0.291 s, LLVM serial: 0.29 s (1x)">
+<rect x="161.0" y="83.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="94.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#9c2225;--t:#ffffff;--fd:#de6060;--td:#0b0b0b" data-tip="gmm_marginalized, numba: 6.95 s, LLVM serial: 0.29 s (24x)">
+<rect x="239.0" y="83.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="94.0" text-anchor="middle" dominant-baseline="central">24x</text>
+</g>
+<g class="mark cell" style="--f:#debab7;--t:#191919;--fd:#634543;--td:#efefef" data-tip="gmm_marginalized, JAX: 0.677 s, LLVM serial: 0.29 s (2.3x)">
+<rect x="317.0" y="83.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="94.0" text-anchor="middle" dominant-baseline="central">2.3x</text>
+</g>
+<g class="mark cell" style="--f:#dbb2ae;--t:#191919;--fd:#6a4745;--td:#efefef" data-tip="gmm_marginalized, JAX serial: 0.772 s, LLVM serial: 0.29 s (2.7x)">
+<rect x="395.0" y="83.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="94.0" text-anchor="middle" dominant-baseline="central">2.7x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="gmm_marginalized, Stan: 11.4 s, LLVM serial: 0.29 s (39x)">
+<rect x="473.0" y="83.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="94.0" text-anchor="middle" dominant-baseline="central">39x</text>
+</g>
+<g class="mark cell" style="--f:#5179b1;--t:#ffffff;--fd:#4d7fb6;--td:#efefef" data-tip="gmm_marginalized, stanli: 0.0254 s, LLVM serial: 0.29 s (0.087x)">
+<rect x="551.0" y="83.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="94.0" text-anchor="middle" dominant-baseline="central">0.087x</text>
+</g>
+<text class="label" x="152" y="118.0" text-anchor="end" dominant-baseline="central">irt_survey_zerosum</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="irt_survey_zerosum, LLVM parallel: 6.02 s, LLVM serial: 6.05 s (0.99x)">
+<rect x="161.0" y="107.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="118.0" text-anchor="middle" dominant-baseline="central">0.99x</text>
+</g>
+<g class="mark cell" style="--f:#c37872;--t:#191919;--fd:#9b5351;--td:#efefef" data-tip="irt_survey_zerosum, numba: 41.6 s, LLVM serial: 6.05 s (6.9x)">
+<rect x="239.0" y="107.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="118.0" text-anchor="middle" dominant-baseline="central">6.9x</text>
+</g>
+<g class="mark cell" style="--f:#ced7e3;--t:#191919;--fd:#3d4650;--td:#efefef" data-tip="irt_survey_zerosum, JAX: 3.69 s, LLVM serial: 6.05 s (0.61x)">
+<rect x="317.0" y="107.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="118.0" text-anchor="middle" dominant-baseline="central">0.61x</text>
+</g>
+<g class="mark cell" style="--f:#d6dce6;--t:#191919;--fd:#3c434a;--td:#efefef" data-tip="irt_survey_zerosum, JAX serial: 4.16 s, LLVM serial: 6.05 s (0.69x)">
+<rect x="395.0" y="107.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="118.0" text-anchor="middle" dominant-baseline="central">0.69x</text>
+</g>
+<g class="mark cell" style="--f:#d6a5a0;--t:#191919;--fd:#754948;--td:#efefef" data-tip="irt_survey_zerosum, Stan: 19.9 s, LLVM serial: 6.05 s (3.3x)">
+<rect x="473.0" y="107.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="118.0" text-anchor="middle" dominant-baseline="central">3.3x</text>
+</g>
+<g class="mark cell" style="--f:#0f4a96;--t:#ffffff;--fd:#519ced;--td:#0b0b0b" data-tip="irt_survey_zerosum, stanli: 0.0875 s, LLVM serial: 6.05 s (0.014x)">
+<rect x="551.0" y="107.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="118.0" text-anchor="middle" dominant-baseline="central">0.014x</text>
+</g>
+<text class="label" x="152" y="142.0" text-anchor="end" dominant-baseline="central">negbin_glm</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="negbin_glm, LLVM parallel: 0.195 s, LLVM serial: 0.196 s (1x)">
+<rect x="161.0" y="131.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="142.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#b65c57;--t:#ffffff;--fd:#b25856;--td:#efefef" data-tip="negbin_glm, numba: 2.09 s, LLVM serial: 0.196 s (11x)">
+<rect x="239.0" y="131.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="142.0" text-anchor="middle" dominant-baseline="central">11x</text>
+</g>
+<g class="mark cell" style="--f:#daada9;--t:#191919;--fd:#6e4846;--td:#efefef" data-tip="negbin_glm, JAX: 0.563 s, LLVM serial: 0.196 s (2.9x)">
+<rect x="317.0" y="131.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="142.0" text-anchor="middle" dominant-baseline="central">2.9x</text>
+</g>
+<g class="mark cell" style="--f:#d7a6a1;--t:#191919;--fd:#744947;--td:#efefef" data-tip="negbin_glm, JAX serial: 0.637 s, LLVM serial: 0.196 s (3.3x)">
+<rect x="395.0" y="131.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="142.0" text-anchor="middle" dominant-baseline="central">3.3x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="negbin_glm, Stan: 10 s, LLVM serial: 0.196 s (51x)">
+<rect x="473.0" y="131.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="142.0" text-anchor="middle" dominant-baseline="central">51x</text>
+</g>
+<g class="mark cell" style="--f:#1d529b;--t:#ffffff;--fd:#5097e3;--td:#0b0b0b" data-tip="negbin_glm, stanli: 0.00771 s, LLVM serial: 0.196 s (0.039x)">
+<rect x="551.0" y="131.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="142.0" text-anchor="middle" dominant-baseline="central">0.039x</text>
+</g>
+<text class="label" x="152" y="166.0" text-anchor="end" dominant-baseline="central">pmf_movielens</text>
+<g class="mark cell" style="--f:#eeeeef;--t:#191919;--fd:#383839;--td:#efefef" data-tip="pmf_movielens, LLVM parallel: 0.173 s, LLVM serial: 0.175 s (0.99x)">
+<rect x="161.0" y="155.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="166.0" text-anchor="middle" dominant-baseline="central">0.99x</text>
+</g>
+<g class="mark cell" style="--f:#b75e58;--t:#ffffff;--fd:#b15756;--td:#efefef" data-tip="pmf_movielens, numba: 1.82 s, LLVM serial: 0.175 s (10x)">
+<rect x="239.0" y="155.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="166.0" text-anchor="middle" dominant-baseline="central">10x</text>
+</g>
+<g class="mark cell" style="--f:#e0c0bd;--t:#191919;--fd:#5e4342;--td:#efefef" data-tip="pmf_movielens, JAX: 0.372 s, LLVM serial: 0.175 s (2.1x)">
+<rect x="317.0" y="155.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="166.0" text-anchor="middle" dominant-baseline="central">2.1x</text>
+</g>
+<g class="mark cell" style="--f:#dfbcb9;--t:#191919;--fd:#614443;--td:#efefef" data-tip="pmf_movielens, JAX serial: 0.395 s, LLVM serial: 0.175 s (2.3x)">
+<rect x="395.0" y="155.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="166.0" text-anchor="middle" dominant-baseline="central">2.3x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="pmf_movielens, Stan: 9.46 s, LLVM serial: 0.175 s (54x)">
+<rect x="473.0" y="155.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="166.0" text-anchor="middle" dominant-baseline="central">54x</text>
+</g>
+<g class="mark cell" style="--f:#d0d8e4;--t:#191919;--fd:#3d454f;--td:#efefef" data-tip="pmf_movielens, stanli: 0.11 s, LLVM serial: 0.175 s (0.63x)">
+<rect x="551.0" y="155.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="166.0" text-anchor="middle" dominant-baseline="central">0.63x</text>
+</g>
+<text class="label" x="152" y="190.0" text-anchor="end" dominant-baseline="central">rugby</text>
+<g class="mark cell" style="--f:#eeeeef;--t:#191919;--fd:#383839;--td:#efefef" data-tip="rugby, LLVM parallel: 0.22 s, LLVM serial: 0.223 s (0.99x)">
+<rect x="161.0" y="179.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="190.0" text-anchor="middle" dominant-baseline="central">0.99x</text>
+</g>
+<g class="mark cell" style="--f:#bd6a64;--t:#ffffff;--fd:#a75554;--td:#efefef" data-tip="rugby, numba: 1.91 s, LLVM serial: 0.223 s (8.6x)">
+<rect x="239.0" y="179.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="190.0" text-anchor="middle" dominant-baseline="central">8.6x</text>
+</g>
+<g class="mark cell" style="--f:#e0beba;--t:#191919;--fd:#604442;--td:#efefef" data-tip="rugby, JAX: 0.491 s, LLVM serial: 0.223 s (2.2x)">
+<rect x="317.0" y="179.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="190.0" text-anchor="middle" dominant-baseline="central">2.2x</text>
+</g>
+<g class="mark cell" style="--f:#deb9b5;--t:#191919;--fd:#644543;--td:#efefef" data-tip="rugby, JAX serial: 0.529 s, LLVM serial: 0.223 s (2.4x)">
+<rect x="395.0" y="179.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="190.0" text-anchor="middle" dominant-baseline="central">2.4x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="rugby, Stan: 10.9 s, LLVM serial: 0.223 s (49x)">
+<rect x="473.0" y="179.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="190.0" text-anchor="middle" dominant-baseline="central">49x</text>
+</g>
+<g class="mark cell" style="--f:#0f4a96;--t:#ffffff;--fd:#519ced;--td:#0b0b0b" data-tip="rugby, stanli: 0.00539 s, LLVM serial: 0.223 s (0.024x)">
+<rect x="551.0" y="179.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="190.0" text-anchor="middle" dominant-baseline="central">0.024x</text>
+</g>
+<text class="label" x="152" y="214.0" text-anchor="end" dominant-baseline="central">sde_euler_maruyama</text>
+<g class="mark cell" style="--f:#eeebeb;--t:#191919;--fd:#3b3939;--td:#efefef" data-tip="sde_euler_maruyama, LLVM parallel: 0.19 s, LLVM serial: 0.179 s (1.1x)">
+<rect x="161.0" y="203.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="214.0" text-anchor="middle" dominant-baseline="central">1.1x</text>
+</g>
+<g class="mark cell" style="--f:#af4e49;--t:#ffffff;--fd:#bf5a59;--td:#efefef" data-tip="sde_euler_maruyama, numba: 2.39 s, LLVM serial: 0.179 s (13x)">
+<rect x="239.0" y="203.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="214.0" text-anchor="middle" dominant-baseline="central">13x</text>
+</g>
+<g class="mark cell" style="--f:#dbb1ad;--t:#191919;--fd:#6a4745;--td:#efefef" data-tip="sde_euler_maruyama, JAX: 0.482 s, LLVM serial: 0.179 s (2.7x)">
+<rect x="317.0" y="203.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="214.0" text-anchor="middle" dominant-baseline="central">2.7x</text>
+</g>
+<g class="mark cell" style="--f:#daaeaa;--t:#191919;--fd:#6d4746;--td:#efefef" data-tip="sde_euler_maruyama, JAX serial: 0.506 s, LLVM serial: 0.179 s (2.8x)">
+<rect x="395.0" y="203.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="214.0" text-anchor="middle" dominant-baseline="central">2.8x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="sde_euler_maruyama, Stan: 9.49 s, LLVM serial: 0.179 s (53x)">
+<rect x="473.0" y="203.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="214.0" text-anchor="middle" dominant-baseline="central">53x</text>
+</g>
+<g class="mark cell" style="--f:#0f4a96;--t:#ffffff;--fd:#519ced;--td:#0b0b0b" data-tip="sde_euler_maruyama, stanli: 0.00479 s, LLVM serial: 0.179 s (0.027x)">
+<rect x="551.0" y="203.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="214.0" text-anchor="middle" dominant-baseline="central">0.027x</text>
+</g>
+<text class="label" x="152" y="238.0" text-anchor="end" dominant-baseline="central">stochastic_volatility</text>
+<g class="mark cell" style="--f:#eeefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="stochastic_volatility, LLVM parallel: 0.284 s, LLVM serial: 0.287 s (0.99x)">
+<rect x="161.0" y="227.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="238.0" text-anchor="middle" dominant-baseline="central">0.99x</text>
+</g>
+<g class="mark cell" style="--f:#af4c48;--t:#ffffff;--fd:#c05a59;--td:#efefef" data-tip="stochastic_volatility, numba: 3.92 s, LLVM serial: 0.287 s (14x)">
+<rect x="239.0" y="227.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="238.0" text-anchor="middle" dominant-baseline="central">14x</text>
+</g>
+<g class="mark cell" style="--f:#e1c1be;--t:#191919;--fd:#5e4342;--td:#efefef" data-tip="stochastic_volatility, JAX: 0.6 s, LLVM serial: 0.287 s (2.1x)">
+<rect x="317.0" y="227.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="238.0" text-anchor="middle" dominant-baseline="central">2.1x</text>
+</g>
+<g class="mark cell" style="--f:#dfbcb8;--t:#191919;--fd:#624443;--td:#efefef" data-tip="stochastic_volatility, JAX serial: 0.653 s, LLVM serial: 0.287 s (2.3x)">
+<rect x="395.0" y="227.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="238.0" text-anchor="middle" dominant-baseline="central">2.3x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="stochastic_volatility, Stan: 9.66 s, LLVM serial: 0.287 s (34x)">
+<rect x="473.0" y="227.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="238.0" text-anchor="middle" dominant-baseline="central">34x</text>
+</g>
+<g class="mark cell" style="--f:#0f4a96;--t:#ffffff;--fd:#519ced;--td:#0b0b0b" data-tip="stochastic_volatility, stanli: 0.00714 s, LLVM serial: 0.287 s (0.025x)">
+<rect x="551.0" y="227.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="238.0" text-anchor="middle" dominant-baseline="central">0.025x</text>
+</g>
+<text class="label" x="152" y="262.0" text-anchor="end" dominant-baseline="central">survival_piecewise</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="survival_piecewise, LLVM parallel: 0.162 s, LLVM serial: 0.162 s (1x)">
+<rect x="161.0" y="251.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="262.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="survival_piecewise, numba: 4.98 s, LLVM serial: 0.162 s (31x)">
+<rect x="239.0" y="251.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="262.0" text-anchor="middle" dominant-baseline="central">31x</text>
+</g>
+<g class="mark cell" style="--f:#d9aba7;--t:#191919;--fd:#704846;--td:#efefef" data-tip="survival_piecewise, JAX: 0.484 s, LLVM serial: 0.162 s (3x)">
+<rect x="317.0" y="251.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="262.0" text-anchor="middle" dominant-baseline="central">3x</text>
+</g>
+<g class="mark cell" style="--f:#d6a49f;--t:#191919;--fd:#764a48;--td:#efefef" data-tip="survival_piecewise, JAX serial: 0.543 s, LLVM serial: 0.162 s (3.3x)">
+<rect x="395.0" y="251.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="262.0" text-anchor="middle" dominant-baseline="central">3.3x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="survival_piecewise, Stan: 11.4 s, LLVM serial: 0.162 s (70x)">
+<rect x="473.0" y="251.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="262.0" text-anchor="middle" dominant-baseline="central">70x</text>
+</g>
+<g class="mark cell" style="--f:#a4b7d3;--t:#191919;--fd:#435870;--td:#efefef" data-tip="survival_piecewise, stanli: 0.0522 s, LLVM serial: 0.162 s (0.32x)">
+<rect x="551.0" y="251.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="262.0" text-anchor="middle" dominant-baseline="central">0.32x</text>
+</g>
+<text class="label" x="152" y="286.0" text-anchor="end" dominant-baseline="central">arK</text>
+<g class="mark cell" style="--f:#eeefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="arK, LLVM parallel: 0.274 s, LLVM serial: 0.276 s (0.99x)">
+<rect x="161.0" y="275.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="286.0" text-anchor="middle" dominant-baseline="central">0.99x</text>
+</g>
+<g class="mark cell" style="--f:#c0706a;--t:#191919;--fd:#a25452;--td:#efefef" data-tip="arK, numba: 2.17 s, LLVM serial: 0.276 s (7.8x)">
+<rect x="239.0" y="275.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="286.0" text-anchor="middle" dominant-baseline="central">7.8x</text>
+</g>
+<g class="mark cell" style="--f:#e8d7d5;--t:#191919;--fd:#4c3e3d;--td:#efefef" data-tip="arK, JAX: 0.407 s, LLVM serial: 0.276 s (1.5x)">
+<rect x="317.0" y="275.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="286.0" text-anchor="middle" dominant-baseline="central">1.5x</text>
+</g>
+<g class="mark cell" style="--f:#e7d3d1;--t:#191919;--fd:#4f3f3e;--td:#efefef" data-tip="arK, JAX serial: 0.431 s, LLVM serial: 0.276 s (1.6x)">
+<rect x="395.0" y="275.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="286.0" text-anchor="middle" dominant-baseline="central">1.6x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="arK, Stan: 9.42 s, LLVM serial: 0.276 s (34x)">
+<rect x="473.0" y="275.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="286.0" text-anchor="middle" dominant-baseline="central">34x</text>
+</g>
+<g class="mark cell" style="--f:#0f4a96;--t:#ffffff;--fd:#519ced;--td:#0b0b0b" data-tip="arK, stanli: 0.00494 s, LLVM serial: 0.276 s (0.018x)">
+<rect x="551.0" y="275.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="286.0" text-anchor="middle" dominant-baseline="central">0.018x</text>
+</g>
+<text class="label" x="152" y="310.0" text-anchor="end" dominant-baseline="central">diamonds</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="diamonds, LLVM parallel: 0.153 s, LLVM serial: 0.153 s (1x)">
+<rect x="161.0" y="299.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="310.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#ae4a46;--t:#ffffff;--fd:#c25b5a;--td:#efefef" data-tip="diamonds, numba: 2.17 s, LLVM serial: 0.153 s (14x)">
+<rect x="239.0" y="299.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="310.0" text-anchor="middle" dominant-baseline="central">14x</text>
+</g>
+<g class="mark cell" style="--f:#deb8b5;--t:#191919;--fd:#644543;--td:#efefef" data-tip="diamonds, JAX: 0.367 s, LLVM serial: 0.153 s (2.4x)">
+<rect x="317.0" y="299.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="310.0" text-anchor="middle" dominant-baseline="central">2.4x</text>
+</g>
+<g class="mark cell" style="--f:#dcb4b0;--t:#191919;--fd:#684644;--td:#efefef" data-tip="diamonds, JAX serial: 0.395 s, LLVM serial: 0.153 s (2.6x)">
+<rect x="395.0" y="299.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="310.0" text-anchor="middle" dominant-baseline="central">2.6x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="diamonds, Stan: 9.89 s, LLVM serial: 0.153 s (65x)">
+<rect x="473.0" y="299.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="310.0" text-anchor="middle" dominant-baseline="central">65x</text>
+</g>
+<g class="mark cell" style="--f:#d3dbe5;--t:#191919;--fd:#3c444c;--td:#efefef" data-tip="diamonds, stanli: 0.101 s, LLVM serial: 0.153 s (0.66x)">
+<rect x="551.0" y="299.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="310.0" text-anchor="middle" dominant-baseline="central">0.66x</text>
+</g>
+<text class="label" x="152" y="334.0" text-anchor="end" dominant-baseline="central">eight_schools_nc</text>
+<g class="mark cell" style="--f:#edeeee;--t:#191919;--fd:#383939;--td:#efefef" data-tip="eight_schools_nc, LLVM parallel: 0.0931 s, LLVM serial: 0.0957 s (0.97x)">
+<rect x="161.0" y="323.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="334.0" text-anchor="middle" dominant-baseline="central">0.97x</text>
+</g>
+<g class="mark cell" style="--f:#bc6862;--t:#ffffff;--fd:#a85654;--td:#efefef" data-tip="eight_schools_nc, numba: 0.846 s, LLVM serial: 0.0957 s (8.8x)">
+<rect x="239.0" y="323.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="334.0" text-anchor="middle" dominant-baseline="central">8.8x</text>
+</g>
+<g class="mark cell" style="--f:#d6a5a0;--t:#191919;--fd:#754948;--td:#efefef" data-tip="eight_schools_nc, JAX: 0.316 s, LLVM serial: 0.0957 s (3.3x)">
+<rect x="317.0" y="323.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="334.0" text-anchor="middle" dominant-baseline="central">3.3x</text>
+</g>
+<g class="mark cell" style="--f:#d6a5a0;--t:#191919;--fd:#754947;--td:#efefef" data-tip="eight_schools_nc, JAX serial: 0.315 s, LLVM serial: 0.0957 s (3.3x)">
+<rect x="395.0" y="323.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="334.0" text-anchor="middle" dominant-baseline="central">3.3x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="eight_schools_nc, Stan: 9.63 s, LLVM serial: 0.0957 s (101x)">
+<rect x="473.0" y="323.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="334.0" text-anchor="middle" dominant-baseline="central">101x</text>
+</g>
+<g class="mark cell" style="--f:#2b5ca1;--t:#ffffff;--fd:#5091d8;--td:#0b0b0b" data-tip="eight_schools_nc, stanli: 0.00459 s, LLVM serial: 0.0957 s (0.048x)">
+<rect x="551.0" y="323.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="334.0" text-anchor="middle" dominant-baseline="central">0.048x</text>
+</g>
+<text class="label" x="152" y="358.0" text-anchor="end" dominant-baseline="central">election88</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="election88, LLVM parallel: 0.375 s, LLVM serial: 0.373 s (1x)">
+<rect x="161.0" y="347.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="358.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#bb6560;--t:#ffffff;--fd:#ab5654;--td:#efefef" data-tip="election88, numba: 3.44 s, LLVM serial: 0.373 s (9.2x)">
+<rect x="239.0" y="347.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="358.0" text-anchor="middle" dominant-baseline="central">9.2x</text>
+</g>
+<g class="mark cell" style="--f:#ddb6b2;--t:#191919;--fd:#674644;--td:#efefef" data-tip="election88, JAX: 0.933 s, LLVM serial: 0.373 s (2.5x)">
+<rect x="317.0" y="347.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="358.0" text-anchor="middle" dominant-baseline="central">2.5x</text>
+</g>
+<g class="mark cell" style="--f:#dbb1ad;--t:#191919;--fd:#6b4745;--td:#efefef" data-tip="election88, JAX serial: 1.01 s, LLVM serial: 0.373 s (2.7x)">
+<rect x="395.0" y="347.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="358.0" text-anchor="middle" dominant-baseline="central">2.7x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="election88, Stan: 12.1 s, LLVM serial: 0.373 s (32x)">
+<rect x="473.0" y="347.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="358.0" text-anchor="middle" dominant-baseline="central">32x</text>
+</g>
+<g class="mark cell" style="--f:#5e82b7;--t:#ffffff;--fd:#4b79ab;--td:#efefef" data-tip="election88, stanli: 0.0399 s, LLVM serial: 0.373 s (0.11x)">
+<rect x="551.0" y="347.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="358.0" text-anchor="middle" dominant-baseline="central">0.11x</text>
+</g>
+<text class="label" x="152" y="382.0" text-anchor="end" dominant-baseline="central">garch11</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="garch11, LLVM parallel: 0.257 s, LLVM serial: 0.256 s (1x)">
+<rect x="161.0" y="371.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="382.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#a9403d;--t:#ffffff;--fd:#ca5c5c;--td:#efefef" data-tip="garch11, numba: 4.2 s, LLVM serial: 0.256 s (16x)">
+<rect x="239.0" y="371.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="382.0" text-anchor="middle" dominant-baseline="central">16x</text>
+</g>
+<g class="mark cell" style="--f:#debab7;--t:#191919;--fd:#634543;--td:#efefef" data-tip="garch11, JAX: 0.594 s, LLVM serial: 0.256 s (2.3x)">
+<rect x="317.0" y="371.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="382.0" text-anchor="middle" dominant-baseline="central">2.3x</text>
+</g>
+<g class="mark cell" style="--f:#dcb4b0;--t:#191919;--fd:#694644;--td:#efefef" data-tip="garch11, JAX serial: 0.664 s, LLVM serial: 0.256 s (2.6x)">
+<rect x="395.0" y="371.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="382.0" text-anchor="middle" dominant-baseline="central">2.6x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="garch11, Stan: 8.82 s, LLVM serial: 0.256 s (34x)">
+<rect x="473.0" y="371.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="382.0" text-anchor="middle" dominant-baseline="central">34x</text>
+</g>
+<g class="mark cell" style="--f:#0f4a96;--t:#ffffff;--fd:#519ced;--td:#0b0b0b" data-tip="garch11, stanli: 0.00733 s, LLVM serial: 0.256 s (0.029x)">
+<rect x="551.0" y="371.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="382.0" text-anchor="middle" dominant-baseline="central">0.029x</text>
+</g>
+<text class="label" x="152" y="406.0" text-anchor="end" dominant-baseline="central">gp_pois_regr</text>
+<g class="mark cell" style="--f:#efefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="gp_pois_regr, LLVM parallel: 0.256 s, LLVM serial: 0.257 s (1x)">
+<rect x="161.0" y="395.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="406.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#940316;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="gp_pois_regr, numba: 7.67 s, LLVM serial: 0.257 s (30x)">
+<rect x="239.0" y="395.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="406.0" text-anchor="middle" dominant-baseline="central">30x</text>
+</g>
+<g class="mark cell" style="--f:#ddb7b4;--t:#191919;--fd:#654544;--td:#efefef" data-tip="gp_pois_regr, JAX: 0.626 s, LLVM serial: 0.257 s (2.4x)">
+<rect x="317.0" y="395.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="406.0" text-anchor="middle" dominant-baseline="central">2.4x</text>
+</g>
+<g class="mark cell" style="--f:#daafab;--t:#191919;--fd:#6c4745;--td:#efefef" data-tip="gp_pois_regr, JAX serial: 0.712 s, LLVM serial: 0.257 s (2.8x)">
+<rect x="395.0" y="395.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="406.0" text-anchor="middle" dominant-baseline="central">2.8x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="gp_pois_regr, Stan: 15.1 s, LLVM serial: 0.257 s (59x)">
+<rect x="473.0" y="395.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="406.0" text-anchor="middle" dominant-baseline="central">59x</text>
+</g>
+<g class="mark cell" style="--f:#0f4a96;--t:#ffffff;--fd:#519ced;--td:#0b0b0b" data-tip="gp_pois_regr, stanli: 0.00501 s, LLVM serial: 0.257 s (0.02x)">
+<rect x="551.0" y="395.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="406.0" text-anchor="middle" dominant-baseline="central">0.02x</text>
+</g>
+<text class="label" x="152" y="430.0" text-anchor="end" dominant-baseline="central">hmm_example</text>
+<g class="mark cell" style="--f:#eeeded;--t:#191919;--fd:#3a3938;--td:#efefef" data-tip="hmm_example, LLVM parallel: 0.431 s, LLVM serial: 0.417 s (1x)">
+<rect x="161.0" y="419.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="430.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="hmm_example, numba: 14.1 s, LLVM serial: 0.417 s (34x)">
+<rect x="239.0" y="419.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="430.0" text-anchor="middle" dominant-baseline="central">34x</text>
+</g>
+<g class="mark cell" style="--f:#e5ccca;--t:#191919;--fd:#54403f;--td:#efefef" data-tip="hmm_example, JAX: 0.726 s, LLVM serial: 0.417 s (1.7x)">
+<rect x="317.0" y="419.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="430.0" text-anchor="middle" dominant-baseline="central">1.7x</text>
+</g>
+<g class="mark cell" style="--f:#e2c4c1;--t:#191919;--fd:#5b4241;--td:#efefef" data-tip="hmm_example, JAX serial: 0.829 s, LLVM serial: 0.417 s (2x)">
+<rect x="395.0" y="419.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="430.0" text-anchor="middle" dominant-baseline="central">2x</text>
+</g>
+<g class="mark cell" style="--f:#950818;--t:#ffffff;--fd:#e96263;--td:#0b0b0b" data-tip="hmm_example, Stan: 12.1 s, LLVM serial: 0.417 s (29x)">
+<rect x="473.0" y="419.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="430.0" text-anchor="middle" dominant-baseline="central">29x</text>
+</g>
+<g class="mark cell" style="--f:#0f4a96;--t:#ffffff;--fd:#519ced;--td:#0b0b0b" data-tip="hmm_example, stanli: 0.00503 s, LLVM serial: 0.417 s (0.012x)">
+<rect x="551.0" y="419.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="430.0" text-anchor="middle" dominant-baseline="central">0.012x</text>
+</g>
+<text class="label" x="152" y="454.0" text-anchor="end" dominant-baseline="central">horseshoe_prostate</text>
+<g class="mark cell" style="--f:#eeefef;--t:#191919;--fd:#383838;--td:#efefef" data-tip="horseshoe_prostate, LLVM parallel: 0.295 s, LLVM serial: 0.298 s (0.99x)">
+<rect x="161.0" y="443.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="454.0" text-anchor="middle" dominant-baseline="central">0.99x</text>
+</g>
+<g class="mark cell" style="--f:#af4d49;--t:#ffffff;--fd:#bf5a59;--td:#efefef" data-tip="horseshoe_prostate, numba: 4.02 s, LLVM serial: 0.298 s (13x)">
+<rect x="239.0" y="443.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="454.0" text-anchor="middle" dominant-baseline="central">13x</text>
+</g>
+<g class="mark cell" style="--f:#e1c2bf;--t:#191919;--fd:#5d4341;--td:#efefef" data-tip="horseshoe_prostate, JAX: 0.614 s, LLVM serial: 0.298 s (2.1x)">
+<rect x="317.0" y="443.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="454.0" text-anchor="middle" dominant-baseline="central">2.1x</text>
+</g>
+<g class="mark cell" style="--f:#deb9b5;--t:#191919;--fd:#644543;--td:#efefef" data-tip="horseshoe_prostate, JAX serial: 0.706 s, LLVM serial: 0.298 s (2.4x)">
+<rect x="395.0" y="443.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="454.0" text-anchor="middle" dominant-baseline="central">2.4x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="horseshoe_prostate, Stan: 12.6 s, LLVM serial: 0.298 s (42x)">
+<rect x="473.0" y="443.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="454.0" text-anchor="middle" dominant-baseline="central">42x</text>
+</g>
+<g class="mark cell" style="--f:#dbe1e8;--t:#191919;--fd:#3b4046;--td:#efefef" data-tip="horseshoe_prostate, stanli: 0.223 s, LLVM serial: 0.298 s (0.75x)">
+<rect x="551.0" y="443.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="454.0" text-anchor="middle" dominant-baseline="central">0.75x</text>
+</g>
+<text class="label" x="152" y="478.0" text-anchor="end" dominant-baseline="central">irt_2pl</text>
+<g class="mark cell" style="--f:#ededee;--t:#191919;--fd:#38393a;--td:#efefef" data-tip="irt_2pl, LLVM parallel: 0.229 s, LLVM serial: 0.236 s (0.97x)">
+<rect x="161.0" y="467.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="478.0" text-anchor="middle" dominant-baseline="central">0.97x</text>
+</g>
+<g class="mark cell" style="--f:#ba635e;--t:#ffffff;--fd:#ac5655;--td:#efefef" data-tip="irt_2pl, numba: 2.26 s, LLVM serial: 0.236 s (9.5x)">
+<rect x="239.0" y="467.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="478.0" text-anchor="middle" dominant-baseline="central">9.5x</text>
+</g>
+<g class="mark cell" style="--f:#daaea9;--t:#191919;--fd:#6d4846;--td:#efefef" data-tip="irt_2pl, JAX: 0.676 s, LLVM serial: 0.236 s (2.9x)">
+<rect x="317.0" y="467.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="478.0" text-anchor="middle" dominant-baseline="central">2.9x</text>
+</g>
+<g class="mark cell" style="--f:#d8a8a4;--t:#191919;--fd:#724947;--td:#efefef" data-tip="irt_2pl, JAX serial: 0.739 s, LLVM serial: 0.236 s (3.1x)">
+<rect x="395.0" y="467.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="478.0" text-anchor="middle" dominant-baseline="central">3.1x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="irt_2pl, Stan: 11.3 s, LLVM serial: 0.236 s (48x)">
+<rect x="473.0" y="467.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="478.0" text-anchor="middle" dominant-baseline="central">48x</text>
+</g>
+<g class="mark cell" style="--f:#0f4a96;--t:#ffffff;--fd:#519ced;--td:#0b0b0b" data-tip="irt_2pl, stanli: 0.00612 s, LLVM serial: 0.236 s (0.026x)">
+<rect x="551.0" y="467.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="478.0" text-anchor="middle" dominant-baseline="central">0.026x</text>
+</g>
+<text class="label" x="152" y="502.0" text-anchor="end" dominant-baseline="central">radon</text>
+<g class="mark cell" style="--f:#efeded;--t:#191919;--fd:#393838;--td:#efefef" data-tip="radon, LLVM parallel: 0.205 s, LLVM serial: 0.199 s (1x)">
+<rect x="161.0" y="491.0" width="76" height="22" rx="3"/>
+<text x="199.0" y="502.0" text-anchor="middle" dominant-baseline="central">1x</text>
+</g>
+<g class="mark cell" style="--f:#c2756f;--t:#191919;--fd:#9d5351;--td:#efefef" data-tip="radon, numba: 1.43 s, LLVM serial: 0.199 s (7.2x)">
+<rect x="239.0" y="491.0" width="76" height="22" rx="3"/>
+<text x="277.0" y="502.0" text-anchor="middle" dominant-baseline="central">7.2x</text>
+</g>
+<g class="mark cell" style="--f:#deb9b5;--t:#191919;--fd:#644543;--td:#efefef" data-tip="radon, JAX: 0.476 s, LLVM serial: 0.199 s (2.4x)">
+<rect x="317.0" y="491.0" width="76" height="22" rx="3"/>
+<text x="355.0" y="502.0" text-anchor="middle" dominant-baseline="central">2.4x</text>
+</g>
+<g class="mark cell" style="--f:#dcb3af;--t:#191919;--fd:#694645;--td:#efefef" data-tip="radon, JAX serial: 0.524 s, LLVM serial: 0.199 s (2.6x)">
+<rect x="395.0" y="491.0" width="76" height="22" rx="3"/>
+<text x="433.0" y="502.0" text-anchor="middle" dominant-baseline="central">2.6x</text>
+</g>
+<g class="mark cell" style="--f:#940216;--t:#ffffff;--fd:#eb6263;--td:#0b0b0b" data-tip="radon, Stan: 10.6 s, LLVM serial: 0.199 s (53x)">
+<rect x="473.0" y="491.0" width="76" height="22" rx="3"/>
+<text x="511.0" y="502.0" text-anchor="middle" dominant-baseline="central">53x</text>
+</g>
+<g class="mark cell" style="--f:#6588ba;--t:#191919;--fd:#4b75a4;--td:#efefef" data-tip="radon, stanli: 0.0241 s, LLVM serial: 0.199 s (0.12x)">
+<rect x="551.0" y="491.0" width="76" height="22" rx="3"/>
+<text x="589.0" y="502.0" text-anchor="middle" dominant-baseline="central">0.12x</text>
+</g>
+</svg>
+</div>
+</div>
+<h2>Time per log density + gradient (µs)</h2>
+<div class="scroll"><table><thead><tr><th class="">model</th><th class="num">LLVM serial</th><th class="num">LLVM parallel</th><th class="num">numba</th><th class="num">JAX</th><th class="num">JAX serial</th><th class="num">Stan</th><th class="num">stanli</th><th class="">fastest</th></tr></thead><tbody><tr><td class="">births_hsgp</td><td class="num">85.6</td><td class="num">82.3</td><td class="num">105</td><td class="num">157</td><td class="num">127</td><td class="num">250</td><td class="num">139</td><td class="">LLVM parallel</td></tr><tr><td class="">bym2_nyc</td><td class="num">12.5</td><td class="num">12.6</td><td class="num">17.1</td><td class="num">40.9</td><td class="num">34.4</td><td class="num">117</td><td class="num">42</td><td class="">LLVM serial</td></tr><tr><td class="">gmm_marginalized</td><td class="num">8.15</td><td class="num">8.12</td><td class="num">35.5</td><td class="num">28.4</td><td class="num">24.9</td><td class="num">191</td><td class="num">83.9</td><td class="">LLVM parallel</td></tr><tr><td class="">irt_survey_zerosum</td><td class="num">289</td><td class="num">412</td><td class="num">453</td><td class="num">950</td><td class="num">865</td><td class="num">5202</td><td class="num">1690</td><td class="">LLVM serial</td></tr><tr><td class="">negbin_glm</td><td class="num">157</td><td class="num">156</td><td class="num">179</td><td class="num">147</td><td class="num">146</td><td class="num">189</td><td class="num">189</td><td class="">JAX serial</td></tr><tr><td class="">pmf_movielens</td><td class="num">1178</td><td class="num">1219</td><td class="num">1028</td><td class="num">2063</td><td class="num">2622</td><td class="num">7403</td><td class="num">5088</td><td class="">numba</td></tr><tr><td class="">rugby</td><td class="num">1.26</td><td class="num">1.26</td><td class="num">1.97</td><td class="num">12.2</td><td class="num">16.4</td><td class="num">7.24</td><td class="num">5.62</td><td class="">LLVM parallel</td></tr><tr><td class="">sde_euler_maruyama</td><td class="num">0.781</td><td class="num">0.769</td><td class="num">1.26</td><td class="num">9.28</td><td class="num">13.5</td><td class="num">7.82</td><td class="num">5.23</td><td class="">LLVM parallel</td></tr><tr><td class="">stochastic_volatility</td><td class="num">17.2</td><td class="num">26.6</td><td class="num">32.1</td><td class="num">81.4</td><td class="num">65.6</td><td class="num">68.4</td><td class="num">46.9</td><td class="">LLVM serial</td></tr><tr><td class="">survival_piecewise</td><td class="num">168</td><td class="num">230</td><td class="num">261</td><td class="num">355</td><td class="num">342</td><td class="num">665</td><td class="num">448</td><td class="">LLVM serial</td></tr><tr><td class="">arK</td><td class="num">1.18</td><td class="num">1.19</td><td class="num">1.73</td><td class="num">9.17</td><td class="num">14</td><td class="num">5.34</td><td class="num">5.07</td><td class="">LLVM serial</td></tr><tr><td class="">diamonds</td><td class="num">18.1</td><td class="num">18.8</td><td class="num">22.4</td><td class="num">41.9</td><td class="num">37.8</td><td class="num">33.4</td><td class="num">35.4</td><td class="">LLVM serial</td></tr><tr><td class="">eight_schools_nc</td><td class="num">0.567</td><td class="num">0.566</td><td class="num">0.78</td><td class="num">5.74</td><td class="num">5.75</td><td class="num">5.02</td><td class="num">4.41</td><td class="">LLVM parallel</td></tr><tr><td class="">election88</td><td class="num">139</td><td class="num">139</td><td class="num">246</td><td class="num">222</td><td class="num">173</td><td class="num">311</td><td class="num">226</td><td class="">LLVM serial</td></tr><tr><td class="">garch11</td><td class="num">2.32</td><td class="num">4.96</td><td class="num">120</td><td class="num">50.1</td><td class="num">25.3</td><td class="num">13.4</td><td class="num">13.1</td><td class="">LLVM serial</td></tr><tr><td class="">gp_pois_regr</td><td class="num">1.98</td><td class="num">1.97</td><td class="num">4.73</td><td class="num">15.5</td><td class="num">14.2</td><td class="num">7.61</td><td class="num">6.36</td><td class="">LLVM parallel</td></tr><tr><td class="">hmm_example</td><td class="num">8.76</td><td class="num">16.3</td><td class="num">109</td><td class="num">28.2</td><td class="num">24.8</td><td class="num">29.9</td><td class="num">10.8</td><td class="">LLVM serial</td></tr><tr><td class="">horseshoe_prostate</td><td class="num">121</td><td class="num">130</td><td class="num">224</td><td class="num">540</td><td class="num">488</td><td class="num">488</td><td class="num">278</td><td class="">LLVM serial</td></tr><tr><td class="">irt_2pl</td><td class="num">15</td><td class="num">15.2</td><td class="num">47.7</td><td class="num">25.6</td><td class="num">23.2</td><td class="num">56</td><td class="num">30.7</td><td class="">LLVM serial</td></tr><tr><td class="">radon</td><td class="num">13.7</td><td class="num">13.6</td><td class="num">29.7</td><td class="num">88.3</td><td class="num">78.1</td><td class="num">151</td><td class="num">58</td><td class="">LLVM parallel</td></tr></tbody></table></div>
+<h2>Compile time (s)</h2>
+<div class="scroll"><table><thead><tr><th class="">model</th><th class="num">LLVM serial</th><th class="num">LLVM parallel</th><th class="num">numba</th><th class="num">JAX</th><th class="num">JAX serial</th><th class="num">Stan</th><th class="num">stanli</th><th class="">fastest</th></tr></thead><tbody><tr><td class="">births_hsgp</td><td class="num">0.799</td><td class="num">0.785</td><td class="num">5.37</td><td class="num">2.05</td><td class="num">2.38</td><td class="num">13.8</td><td class="num">0.0278</td><td class="">stanli</td></tr><tr><td class="">bym2_nyc</td><td class="num">0.209</td><td class="num">0.207</td><td class="num">1.7</td><td class="num">0.503</td><td class="num">0.581</td><td class="num">10.7</td><td class="num">0.011</td><td class="">stanli</td></tr><tr><td class="">gmm_marginalized</td><td class="num">0.29</td><td class="num">0.291</td><td class="num">6.95</td><td class="num">0.677</td><td class="num">0.772</td><td class="num">11.4</td><td class="num">0.0254</td><td class="">stanli</td></tr><tr><td class="">irt_survey_zerosum</td><td class="num">6.05</td><td class="num">6.02</td><td class="num">41.6</td><td class="num">3.69</td><td class="num">4.16</td><td class="num">19.9</td><td class="num">0.0875</td><td class="">stanli</td></tr><tr><td class="">negbin_glm</td><td class="num">0.196</td><td class="num">0.195</td><td class="num">2.09</td><td class="num">0.563</td><td class="num">0.637</td><td class="num">10</td><td class="num">0.00771</td><td class="">stanli</td></tr><tr><td class="">pmf_movielens</td><td class="num">0.175</td><td class="num">0.173</td><td class="num">1.82</td><td class="num">0.372</td><td class="num">0.395</td><td class="num">9.46</td><td class="num">0.11</td><td class="">stanli</td></tr><tr><td class="">rugby</td><td class="num">0.223</td><td class="num">0.22</td><td class="num">1.91</td><td class="num">0.491</td><td class="num">0.529</td><td class="num">10.9</td><td class="num">0.00539</td><td class="">stanli</td></tr><tr><td class="">sde_euler_maruyama</td><td class="num">0.179</td><td class="num">0.19</td><td class="num">2.39</td><td class="num">0.482</td><td class="num">0.506</td><td class="num">9.49</td><td class="num">0.00479</td><td class="">stanli</td></tr><tr><td class="">stochastic_volatility</td><td class="num">0.287</td><td class="num">0.284</td><td class="num">3.92</td><td class="num">0.6</td><td class="num">0.653</td><td class="num">9.66</td><td class="num">0.00714</td><td class="">stanli</td></tr><tr><td class="">survival_piecewise</td><td class="num">0.162</td><td class="num">0.162</td><td class="num">4.98</td><td class="num">0.484</td><td class="num">0.543</td><td class="num">11.4</td><td class="num">0.0522</td><td class="">stanli</td></tr><tr><td class="">arK</td><td class="num">0.276</td><td class="num">0.274</td><td class="num">2.17</td><td class="num">0.407</td><td class="num">0.431</td><td class="num">9.42</td><td class="num">0.00494</td><td class="">stanli</td></tr><tr><td class="">diamonds</td><td class="num">0.153</td><td class="num">0.153</td><td class="num">2.17</td><td class="num">0.367</td><td class="num">0.395</td><td class="num">9.89</td><td class="num">0.101</td><td class="">stanli</td></tr><tr><td class="">eight_schools_nc</td><td class="num">0.0957</td><td class="num">0.0931</td><td class="num">0.846</td><td class="num">0.316</td><td class="num">0.315</td><td class="num">9.63</td><td class="num">0.00459</td><td class="">stanli</td></tr><tr><td class="">election88</td><td class="num">0.373</td><td class="num">0.375</td><td class="num">3.44</td><td class="num">0.933</td><td class="num">1.01</td><td class="num">12.1</td><td class="num">0.0399</td><td class="">stanli</td></tr><tr><td class="">garch11</td><td class="num">0.256</td><td class="num">0.257</td><td class="num">4.2</td><td class="num">0.594</td><td class="num">0.664</td><td class="num">8.82</td><td class="num">0.00733</td><td class="">stanli</td></tr><tr><td class="">gp_pois_regr</td><td class="num">0.257</td><td class="num">0.256</td><td class="num">7.67</td><td class="num">0.626</td><td class="num">0.712</td><td class="num">15.1</td><td class="num">0.00501</td><td class="">stanli</td></tr><tr><td class="">hmm_example</td><td class="num">0.417</td><td class="num">0.431</td><td class="num">14.1</td><td class="num">0.726</td><td class="num">0.829</td><td class="num">12.1</td><td class="num">0.00503</td><td class="">stanli</td></tr><tr><td class="">horseshoe_prostate</td><td class="num">0.298</td><td class="num">0.295</td><td class="num">4.02</td><td class="num">0.614</td><td class="num">0.706</td><td class="num">12.6</td><td class="num">0.223</td><td class="">stanli</td></tr><tr><td class="">irt_2pl</td><td class="num">0.236</td><td class="num">0.229</td><td class="num">2.26</td><td class="num">0.676</td><td class="num">0.739</td><td class="num">11.3</td><td class="num">0.00612</td><td class="">stanli</td></tr><tr><td class="">radon</td><td class="num">0.199</td><td class="num">0.205</td><td class="num">1.43</td><td class="num">0.476</td><td class="num">0.524</td><td class="num">10.6</td><td class="num">0.0241</td><td class="">stanli</td></tr></tbody></table></div>
+<h2>Models and checks</h2>
+<p class="note"><em>PyTensor</em>: largest relative difference of logp and gradient between LLVM serial and the other PyTensor backends. <em>port</em>: difference between Stan&#x27;s and PyMC&#x27;s change of the log density between two points (Jacobians left out). <em>stanli</em>: largest relative difference of stanli&#x27;s logp and gradient from BridgeStan&#x27;s.</p>
+<div class="scroll"><table><thead><tr><th class="">model</th><th class="">source</th><th class="num">params</th><th class="num">PyTensor</th><th class="num">port</th><th class="num">stanli</th><th class="">notes</th></tr></thead><tbody><tr><td class="">births_hsgp</td><td class="">catalogue</td><td class="num">70</td><td class="num">6e-14</td><td class="num">9e-12</td><td class="num">1e-14</td><td class="">LLVM falls back to numba for Ive</td></tr><tr><td class="">bym2_nyc</td><td class="">catalogue</td><td class="num">3846</td><td class="num">6e-15</td><td class="num">9e-10</td><td class="num">2e-15</td><td class=""></td></tr><tr><td class="">gmm_marginalized</td><td class="">catalogue</td><td class="num">8</td><td class="num">6e-14</td><td class="num">1e-12</td><td class="num">6e-16</td><td class=""></td></tr><tr><td class="">irt_survey_zerosum</td><td class="">catalogue</td><td class="num">2013</td><td class="num">1e-12</td><td class="num">1e-10</td><td class="num">3e-13</td><td class=""></td></tr><tr><td class="">negbin_glm</td><td class="">catalogue</td><td class="num">5</td><td class="num">2e-14</td><td class="num">3e-10</td><td class="num">0</td><td class=""></td></tr><tr><td class="">pmf_movielens</td><td class="">catalogue</td><td class="num">26250</td><td class="num">9e-14</td><td class="num">6e-09</td><td class="num">1e-11</td><td class=""></td></tr><tr><td class="">rugby</td><td class="">catalogue</td><td class="num">16</td><td class="num">2e-15</td><td class="num">3e-13</td><td class="num">3e-16</td><td class=""></td></tr><tr><td class="">sde_euler_maruyama</td><td class="">catalogue</td><td class="num">202</td><td class="num">8e-15</td><td class="num">1e-11</td><td class="num">8e-14</td><td class=""></td></tr><tr><td class="">stochastic_volatility</td><td class="">catalogue</td><td class="num">2907</td><td class="num">1e-13</td><td class="num">5e-12</td><td class="num">0</td><td class=""></td></tr><tr><td class="">survival_piecewise</td><td class="">catalogue</td><td class="num">22</td><td class="num">6e-15</td><td class="num">3e-10</td><td class="num">5e-15</td><td class=""></td></tr><tr><td class="">arK</td><td class="">posteriordb</td><td class="num">7</td><td class="num">1e-15</td><td class="num">6e-14</td><td class="num">0</td><td class=""></td></tr><tr><td class="">diamonds</td><td class="">posteriordb</td><td class="num">26</td><td class="num">8e-15</td><td class="num">5e-12</td><td class="num">3e-14</td><td class=""></td></tr><tr><td class="">eight_schools_nc</td><td class="">posteriordb</td><td class="num">10</td><td class="num">2e-16</td><td class="num">2e-15</td><td class="num">3e-16</td><td class=""></td></tr><tr><td class="">election88</td><td class="">posteriordb</td><td class="num">90</td><td class="num">5e-15</td><td class="num">2e-09</td><td class="num">8e-15</td><td class=""></td></tr><tr><td class="">garch11</td><td class="">posteriordb</td><td class="num">4</td><td class="num">1e-14</td><td class="num">6e-14</td><td class="num">5e-15</td><td class=""></td></tr><tr><td class="">gp_pois_regr</td><td class="">posteriordb</td><td class="num">13</td><td class="num">1e-07</td><td class="num">2e-10</td><td class="num">0</td><td class=""></td></tr><tr><td class="">hmm_example</td><td class="">posteriordb</td><td class="num">4</td><td class="num">5e-16</td><td class="num">2e-13</td><td class="num">2e-16</td><td class=""></td></tr><tr><td class="">horseshoe_prostate</td><td class="">posteriordb</td><td class="num">11935</td><td class="num">8e-12</td><td class="num">9e-10</td><td class="num">2e-15</td><td class=""></td></tr><tr><td class="">irt_2pl</td><td class="">posteriordb</td><td class="num">144</td><td class="num">5e-15</td><td class="num">7e-11</td><td class="num">1e-15</td><td class=""></td></tr><tr><td class="">radon</td><td class="">posteriordb</td><td class="num">777</td><td class="num">6e-14</td><td class="num">3e-11</td><td class="num">3e-14</td><td class=""></td></tr></tbody></table></div>
+<div id="tip"></div></div><script>
+const tip = document.getElementById("tip");
+document.querySelectorAll("[data-tip]").forEach(el => {
+  el.addEventListener("mousemove", e => {
+    tip.textContent = el.dataset.tip;
+    tip.style.display = "block";
+    const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+    tip.style.left = x + "px";
+    tip.style.top = (e.clientY + 14) + "px";
+  });
+  el.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+});
+</script></body></html>
