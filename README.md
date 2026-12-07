@@ -119,7 +119,7 @@ LLVM backend needs a few GB of RAM and some minutes.
 pixi install          # builds pytensor-llvm from the PR's sources
 pixi run setup        # fetches the model catalogue and BridgeStan into vendor/, builds BridgeStan
 pixi run bench        # all 20 models x 7 backends, ~1 h on 2 cores; see --help
-pixi run report results/<date>-<host> --write
+pixi run report results/<date>-<host> --write   # report.md and report.html (plots)
 ```
 
 Pick models and backends, or resume an interrupted run:
@@ -150,6 +150,7 @@ bench/models.py       the models: catalogue module, Stan program, data and param
 bench/worker.py       one model, one backend, one JSON line
 bench/run.py          runs the workers, fresh caches and environment for each
 bench/report.py       markdown summary of a results directory
+bench/report_html.py  the same as HTML, with plots
 bench/setup_vendor.py fetches the catalogue and BridgeStan at pinned commits
 results/              results of past runs
 ```
