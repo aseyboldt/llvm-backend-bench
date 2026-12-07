@@ -1,4 +1,6 @@
-// posteriordb kronecker_gp, as in posteriordb (generated quantities left out)
+// posteriordb kronecker_gp, with the eigenvalue grid as an outer product and the
+// jitter added with add_diag (the original fills both element by element), generated
+// quantities left out
 functions {
   // return (A \otimes B) v where:
   // A is n1 x n1, B = n2 x n2, V = n2 x n1 = reshape(v,n2,n1)
@@ -11,13 +13,7 @@ functions {
   // and returns the n1 x n2 matrix V = reshape(v,n1,n2)
   matrix calculate_eigenvalues(vector A, vector B, int n1, int n2,
                                real sigma2) {
-    matrix[n1, n2] e;
-    for (i in 1 : n1) {
-      for (j in 1 : n2) {
-        e[i, j] = A[i] * B[j] + sigma2;
-      }
-    }
-    return e;
+    return A * B' + sigma2;
   }
 }
 data {
@@ -55,11 +51,7 @@ transformed parameters {
   matrix<lower=0>[n2, n1] eigenvalues;
   matrix[n2, n2] Lambda = multiply_lower_tri_self_transpose(L);
   
-  Sigma1 = var1 * exp(xd * bw1);
-  
-  for (i in 1 : n1) {
-    Sigma1[i, i] = Sigma1[i, i] + .00001;
-  }
+  Sigma1 = add_diag(var1 * exp(xd * bw1), .00001);
   
   Q1 = eigenvectors_sym(Sigma1);
   R1 = eigenvalues_sym(Sigma1);

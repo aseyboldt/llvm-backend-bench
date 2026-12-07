@@ -1,6 +1,7 @@
-// posteriordb hier_2pl, with the item parameters' multivariate normal as one
-// vectorized call (the original calls multi_normal_cholesky_lpdf item by item)
-// and generated quantities left out
+// posteriordb hier_2pl, with the item parameter pairs declared as an array of vectors
+// and their multivariate normal as one vectorized call (the original declares two
+// vectors, copies them into pairs and calls multi_normal_cholesky_lpdf item by item),
+// generated quantities left out
 data {
   int<lower=1> I; // # items
   int<lower=1> J; // # persons
@@ -11,21 +12,16 @@ data {
 }
 parameters {
   vector[J] theta; // abilities
-  vector[I] xi1;
-  vector[I] xi2;
+  array[I] vector[2] xi; // (log discrimination, difficulty) of each item
   vector[2] mu; // vector for alpha/beta means
   vector<lower=0>[2] tau; // vector for alpha/beta residual sds
   cholesky_factor_corr[2] L_Omega;
 }
 transformed parameters {
-  vector[I] alpha = exp(xi1);
-  vector[I] beta = xi2;
+  vector[I] alpha = exp(to_vector(xi[ : , 1]));
+  vector[I] beta = to_vector(xi[ : , 2]);
 }
 model {
-  array[I] vector[2] xi; // alpha/beta pair vectors
-  for (i in 1 : I) {
-    xi[i] = [xi1[i], xi2[i]]';
-  }
   xi ~ multi_normal_cholesky(mu, diag_pre_multiply(tau, L_Omega));
   theta ~ normal(0, 1);
   L_Omega ~ lkj_corr_cholesky(4);

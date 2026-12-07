@@ -80,9 +80,8 @@ model {
   // phi_diffs ~ dirichlet(1): uniform on the simplex
 
   for (g in 1:G) {
-    vector[K] phi = append_row(0, cumulative_sum(phi_diffs[g]));
-    for (n in 1:N) {
-      y[n, g] ~ categorical_logit(alpha[g] + phi * mu[n, g]);
-    }
+    // logits alpha + phi * mu: one stereotype-ordinal score per respondent
+    y[:, g] ~ categorical_logit_glm(to_matrix(mu[:, g]), alpha[g],
+                                    to_matrix(append_row(0, cumulative_sum(phi_diffs[g])), 1, K));
   }
 }

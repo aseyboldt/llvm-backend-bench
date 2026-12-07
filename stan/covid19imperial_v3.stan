@@ -1,4 +1,8 @@
-// posteriordb covid19imperial_v3, as in posteriordb (generated quantities left out)
+// posteriordb covid19imperial_v3, with the expected deaths as one product with a
+// precomputed infection-to-death delay matrix per country (the original takes a dot
+// product day by day), the observed deaths of all countries in one statement, the
+// element-wise loops vectorized and generated quantities left out. The renewal equation
+// for infections stays a loop over days: each day depends on the ones before.
 data {
   int<lower=1> M; // number of countries
   int<lower=1> P; // number of covariates
@@ -14,16 +18,27 @@ data {
   array[N2] real SI; // fixed pre-calculated SI using emprical data from Neil
 }
 transformed data {
-  vector[N2] SI_rev; // SI in reverse order
-  array[M] vector[N2] f_rev; // f in reversed order
-  
-  for (i in 1 : N2) {
-    SI_rev[i] = SI[N2 - i + 1];
-  }
-  
+  vector[N2] SI_rev = reverse(to_vector(SI)); // SI in reverse order
+  // infections on day j -> deaths on day i > j, with probability f[i - j]
+  array[M] matrix[N2, N2] death_delay;
   for (m in 1 : M) {
-    for (i in 1 : N2) {
-      f_rev[m, i] = f[N2 - i + 1, m];
+    death_delay[m] = rep_matrix(0, N2, N2);
+    for (i in 2 : N2) {
+      death_delay[m, i, 1 : (i - 1)] = reverse(f[1 : (i - 1), m])';
+    }
+  }
+  // the observed deaths, all countries, and their cells in the N2 x M matrices
+  int n_obs = sum(N) - sum(EpidemicStart) + M;
+  array[n_obs] int deaths_obs;
+  array[n_obs] int obs_cell;
+  {
+    int pos = 1;
+    for (m in 1 : M) {
+      for (i in EpidemicStart[m] : N[m]) {
+        deaths_obs[pos] = deaths[i, m];
+        obs_cell[pos] = (m - 1) * N2 + i;
+        pos += 1;
+      }
     }
   }
 }
@@ -37,67 +52,30 @@ parameters {
   array[M] real<lower=0> ifr_noise;
 }
 transformed parameters {
-  vector[P] alpha;
+  vector[P] alpha = to_vector(alpha_hier) - log(1.05) / 6.0;
   matrix[N2, M] prediction = rep_matrix(0, N2, M);
-  matrix[N2, M] E_deaths = rep_matrix(0, N2, M);
-  matrix[N2, M] Rt = rep_matrix(0, N2, M);
-  matrix[N2, M] Rt_adj = Rt;
-  
-  {
-    matrix[N2, M] cumm_sum = rep_matrix(0, N2, M);
-    for (i in 1 : P) {
-      alpha[i] = alpha_hier[i] - (log(1.05) / 6.0);
+  matrix[N2, M] E_deaths;
+  for (m in 1 : M) {
+    vector[N2] Rt = mu[m] * exp(-X[m] * alpha);
+    // infections so far, from day 2 on as in the original: (N0 - 1) * y on day N0
+    real cumm_sum = (N0 - 1) * y[m];
+    prediction[1 : N0, m] = rep_vector(y[m], N0); // learn the number of cases in the first N0 days
+    for (i in (N0 + 1) : N2) {
+      real convolution = dot_product(prediction[1 : (i - 1), m], tail(SI_rev, i - 1));
+      cumm_sum += prediction[i - 1, m];
+      prediction[i, m] = ((pop[m] - cumm_sum) / pop[m]) * Rt[i] * convolution;
     }
-    for (m in 1 : M) {
-      /*
-      for (i in 2:N0){
-        cumm_sum[i,m] = cumm_sum[i-1,m] + y[m];
-      }
-      */
-      prediction[1 : N0, m] = rep_vector(y[m], N0); // learn the number of cases in the first N0 days
-      cumm_sum[2 : N0, m] = cumulative_sum(prediction[2 : N0, m]);
-      
-      Rt[ : , m] = mu[m] * exp(-X[m] * alpha);
-      Rt_adj[1 : N0, m] = Rt[1 : N0, m];
-      for (i in (N0 + 1) : N2) {
-        /*
-        real convolution=0;
-        for(j in 1:(i-1)) {
-          convolution += prediction[j, m] * SI[i-j];
-        }
-        */
-        real convolution = dot_product(sub_col(prediction, 1, m, i - 1),
-                                       tail(SI_rev, i - 1));
-        
-        cumm_sum[i, m] = cumm_sum[i - 1, m] + prediction[i - 1, m];
-        Rt_adj[i, m] = ((pop[m] - cumm_sum[i, m]) / pop[m]) * Rt[i, m];
-        prediction[i, m] = Rt_adj[i, m] * convolution;
-      }
-      
-      E_deaths[1, m] = 1e-15 * prediction[1, m];
-      for (i in 2 : N2) {
-        // for(j in 1:(i-1)){
-        //   E_deaths[i,m] += prediction[j,m] * f[i-j,m] * ifr_noise[m];
-        // }
-        E_deaths[i, m] = ifr_noise[m]
-                         * dot_product(sub_col(prediction, 1, m, i - 1),
-                                       tail(f_rev[m], i - 1));
-      }
-    }
+    E_deaths[ : , m] = ifr_noise[m] * (death_delay[m] * prediction[ : , m]);
+    E_deaths[1, m] = 1e-15 * prediction[1, m];
   }
 }
 model {
   tau ~ exponential(0.03);
-  for (m in 1 : M) {
-    y[m] ~ exponential(1 / tau);
-  }
+  y ~ exponential(1 / tau);
   phi ~ normal(0, 5);
   kappa ~ normal(0, 0.5);
   mu ~ normal(3.28, kappa); // citation: https://academic.oup.com/jtm/article/27/2/taaa021/5735319
   alpha_hier ~ gamma(.1667, 1);
   ifr_noise ~ normal(1, 0.1);
-  for (m in 1 : M) {
-    deaths[EpidemicStart[m] : N[m], m] ~ neg_binomial_2(E_deaths[EpidemicStart[m] : N[m], m],
-                                                        phi);
-  }
+  deaths_obs ~ neg_binomial_2(to_vector(E_deaths)[obs_cell], phi);
 }

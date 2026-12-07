@@ -16,11 +16,12 @@ model {
   w ~ dirichlet(rep_vector(1, K));
   mu ~ std_normal();
   tau ~ gamma(1, 1);
+  // log weight plus log density of each point under each component (up to a constant)
+  matrix[N, K] lps = rep_matrix(log_w', N)
+                     - 0.5 * square((rep_matrix(x, K) - rep_matrix(mu', N))
+                                    ./ rep_matrix(sigma', N))
+                     - rep_matrix(log(sigma)', N);
   for (n in 1:N) {
-    vector[K] lps = log_w;
-    for (k in 1:K) {
-      lps[k] += normal_lpdf(x[n] | mu[k], sigma[k]);
-    }
-    target += log_sum_exp(lps);
+    target += log_sum_exp(lps[n]);
   }
 }

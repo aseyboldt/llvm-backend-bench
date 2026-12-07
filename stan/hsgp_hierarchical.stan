@@ -46,10 +46,10 @@ transformed parameters {
 model {
   vector[M] sqrt_spd_mu = eta_mu_short * sqrt(matern52_spd(omega, ell_mu_short))
                           + eta_mu_trend * sqrt(matern52_spd(omega, ell_mu_trend));
-  matrix[M, G] sqrt_spd_delta;
-  for (g in 1 : G) {
-    sqrt_spd_delta[ : , g] = eta_delta * sqrt(matern52_spd(omega, ell_delta[g]));
-  }
+  // matern52_spd for each curve's length scale, as a column
+  matrix[M, G] sqrt_spd_delta = eta_delta
+                                * sqrt(16.0 / 3 * pow(5, 2.5) * rep_matrix(ell_delta', M)
+                                       .* pow(5 + square(omega * ell_delta'), -3));
   matrix[N, G] f = rep_matrix(phi * (sqrt_spd_mu .* f_mu_coeffs), G)
                    + phi * (sqrt_spd_delta .* f_delta_coeffs);
 

@@ -1,6 +1,7 @@
 // posteriordb multi_occupancy, with the likelihood vectorized (the original loops over
 // species and sites, with a branch on whether the species was seen at the site) and the
-// species effects' bivariate normal as one call (the original builds them in a loop).
+// species effects declared as pairs (the original declares two vectors and copies them
+// into pairs), their bivariate normal one call.
 // A site where species i was seen adds log(psi_i) + binomial_logit(X | K, theta_i); one
 // where it wasn't adds the log probability of an unoccupied or undetected site.
 functions {
@@ -54,25 +55,17 @@ parameters {
   real<lower=0, upper=1> Omega; // availability of species
   real<lower=-1, upper=1> rho_uv; // correlation of (occupancy, detection)
   vector<lower=0>[2] sigma_uv; // sd of (occupancy, detection)
-  vector[S] uv1;
-  vector[S] uv2;
+  array[S] vector[2] uv; // species-level (occupancy, detection)
 }
 transformed parameters {
-  vector[S] logit_psi = uv1 + alpha; // log odds  of occurrence
-  vector[S] logit_theta = uv2 + beta; // log odds of detection
+  vector[S] logit_psi = to_vector(uv[ : , 1]) + alpha; // log odds  of occurrence
+  vector[S] logit_theta = to_vector(uv[ : , 2]) + beta; // log odds of detection
 }
 model {
-  array[S] vector[2] uv; // species-level (occupancy, detection)
-  for (i in 1 : S) {
-    uv[i] = [uv1[i], uv2[i]]';
-  }
-  // log probability of a site where the species wasn't seen, per species
-  vector[S] lp_unobserved;
-  for (i in 1 : S) {
-    lp_unobserved[i] = log_sum_exp(log_inv_logit(logit_psi[i])
-                                   + K * log1m_inv_logit(logit_theta[i]),
-                                   log1m_inv_logit(logit_psi[i]));
-  }
+  // log probability of a site where the species wasn't seen, per species:
+  // log(1 - psi + psi * (1 - theta)^K)
+  vector[S] lp_unobserved = log1m_inv_logit(logit_psi)
+                            + log1p_exp(logit_psi + K * log1m_inv_logit(logit_theta));
 
   // priors
   alpha ~ cauchy(0, 2.5);
@@ -87,8 +80,8 @@ model {
   target += sum(log_inv_logit(logit_psi[seen_species]))
             + binomial_logit_lpmf(seen_count | K, logit_theta[seen_species])
             + dot_product(n_unseen, lp_unobserved[1 : n]);
-  // the species never observed: unavailable, or available and unseen at every site
-  for (i in (n + 1) : S) {
-    target += log_mix(Omega, J * lp_unobserved[i], 0);
-  }
+  // the species never observed: unavailable, or available and unseen at every site,
+  // log(1 - Omega + Omega * exp(J * lp_unobserved))
+  target += (S - n) * log1m(Omega)
+            + sum(log1p_exp(logit(Omega) + J * lp_unobserved[(n + 1) : S]));
 }

@@ -1,4 +1,5 @@
-// posteriordb irt_2pl, unchanged
+// posteriordb irt_2pl, with the likelihood as one statement (the original has one per
+// item)
 data {
   int<lower=0> I;
   int<lower=0> J;
@@ -26,9 +27,9 @@ model {
   sigma_b ~ cauchy(0, 2);
   b ~ normal(mu_b, sigma_b);
   
-  for (i in 1 : I) {
-    y[i] ~ bernoulli_logit(a[i] * (theta - b[i]));
-  }
+  // column i: item i's logits; column-major order matches y's row-major one
+  to_array_1d(y) ~ bernoulli_logit(to_vector((rep_matrix(theta, I) - rep_matrix(b', J))
+                                             .* rep_matrix(a', J)));
 }
 
 

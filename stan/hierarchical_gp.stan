@@ -1,5 +1,6 @@
 // posteriordb hierarchical_gp, with the likelihood vectorized (the original computes
-// the mean observation by observation) and generated quantities left out
+// the mean observation by observation), the element-wise loops of the transformed
+// parameters replaced by a slice and add_diag, and generated quantities left out
 data {
   int<lower=1> N;
   int<lower=1> N_states;
@@ -69,9 +70,7 @@ transformed parameters {
   vars = 17 * prop_var * tot_var;
   sigma_year = sqrt(vars[1]);
   sigma_region = sqrt(vars[2]);
-  for (i in 1 : 10) {
-    sigma_state[i] = sqrt(vars[i + 2]);
-  }
+  sigma_state = sqrt(vars[3 : 12]);
   
   sigma_GP_region_long = sqrt(vars[13]);
   sigma_GP_state_long = sqrt(vars[14]);
@@ -97,13 +96,8 @@ transformed parameters {
                                 length_GP_state_long)
                 + gp_exp_quad_cov(years, sigma_GP_state_short,
                                   length_GP_state_short);
-    for (year in 1 : N_years) {
-      cov_region[year, year] = cov_region[year, year] + 1e-6;
-      cov_state[year, year] = cov_state[year, year] + 1e-6;
-    }
-    
-    L_cov_region = cholesky_decompose(cov_region);
-    L_cov_state = cholesky_decompose(cov_state);
+    L_cov_region = cholesky_decompose(add_diag(cov_region, 1e-6));
+    L_cov_state = cholesky_decompose(add_diag(cov_state, 1e-6));
     GP_region = L_cov_region * GP_region_std;
     GP_state = L_cov_state * GP_state_std;
   }

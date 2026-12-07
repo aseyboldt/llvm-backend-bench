@@ -243,15 +243,7 @@ def irt_survey_values(v: dict) -> dict:
 
 def hier_2pl_values(v: dict) -> dict:
     rho = float(v["rho"])
-    return v | {
-        "xi1": v["xi"][:, 0],
-        "xi2": v["xi"][:, 1],
-        "L_Omega": np.array([[1.0, 0.0], [rho, np.sqrt(1 - rho**2)]]),
-    }
-
-
-def occupancy_values(v: dict) -> dict:
-    return v | {"uv1": v["uv"][:, 0], "uv2": v["uv"][:, 1]}
+    return v | {"L_Omega": np.array([[1.0, 0.0], [rho, np.sqrt(1 - rho**2)]])}
 
 
 # PyMC's LKJCholeskyCov is a distribution of a covariance's Cholesky factor; the Stan
@@ -559,7 +551,6 @@ MODELS: dict[str, BenchModel] = {
         "multi_occupancy.stan",
         posteriordb_data("butterfly"),
         PDB,
-        stan_values=occupancy_values,
     ),
     "accel_gp": BenchModel(
         "posteriordb_accel_gp_mcycle_gp",

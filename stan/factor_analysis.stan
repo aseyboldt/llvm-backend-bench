@@ -9,6 +9,22 @@ data {
 }
 transformed data {
   int n_od = K * D - (K * (K - 1)) %/% 2 - K; // free loadings below the diagonal
+  // their positions in the column-major D x K loading matrix, row by row, and the
+  // diagonal's
+  array[n_od] int below;
+  array[K] int diag;
+  {
+    int pos = 1;
+    for (i in 1 : D) {
+      for (j in 1 : min(i - 1, K)) {
+        below[pos] = (j - 1) * D + i;
+        pos += 1;
+      }
+    }
+    for (j in 1 : K) {
+      diag[j] = (j - 1) * D + j;
+    }
+  }
 }
 parameters {
   vector<lower=0>[K] W_z; // increments of the loading matrix's diagonal
@@ -17,20 +33,10 @@ parameters {
   real<lower=0> sigma;
 }
 model {
-  matrix[D, K] W = rep_matrix(0, D, K);
-  {
-    int pos = 1;
-    for (i in 1 : D) {
-      for (j in 1 : min(i - 1, K)) {
-        W[i, j] = W_b[pos];
-        pos += 1;
-      }
-    }
-  }
-  for (j in 1 : K) {
-    W[j, j] = 1;
-  }
-  W = diag_post_multiply(W, cumulative_sum(W_z));
+  vector[D * K] w = rep_vector(0, D * K);
+  w[below] = W_b;
+  w[diag] = rep_vector(1, K);
+  matrix[D, K] W = diag_post_multiply(to_matrix(w, D, K), cumulative_sum(W_z));
 
   W_z ~ std_normal();
   W_b ~ std_normal();
