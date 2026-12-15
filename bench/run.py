@@ -140,12 +140,17 @@ def main(argv=None):
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--models", nargs="+", default=list(MODELS), choices=list(MODELS))
-    parser.add_argument("--backends", nargs="+", default=list(BACKENDS), choices=BACKENDS)
+    # pinning a process to one core needs sched_setaffinity, which only Linux has
+    can_pin = hasattr(os, "sched_setaffinity")
+    default_backends = [b for b in BACKENDS if can_pin or b not in PINNED]
+    parser.add_argument("--backends", nargs="+", default=default_backends, choices=BACKENDS)
     parser.add_argument("--out", type=Path, default=RESULTS / f"{date.today()}-{platform.node()}")
     parser.add_argument("--timeout", type=float, default=1800, help="seconds per run")
     parser.add_argument("--resume", action="store_true", help="skip runs already in OUT/runs.jsonl")
     args = parser.parse_args(argv)
 
+    if not can_pin and (pinned := sorted(set(args.backends) & set(PINNED))):
+        raise SystemExit(f"{', '.join(pinned)} need a process pinned to one core: Linux only")
     if not (ROOT / "vendor" / "pymc-model-catalogue").exists():
         raise SystemExit("the model catalogue isn't there: run `pixi run setup` first")
     if "STAN" in args.backends and not (BRIDGESTAN / "bin" / "stanc").exists():

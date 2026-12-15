@@ -1,5 +1,9 @@
 # Benchmarks for PyTensor's LLVM backend
 
+[![benchmark](https://github.com/aseyboldt/llvm-backend-bench/actions/workflows/bench.yml/badge.svg)](https://github.com/aseyboldt/llvm-backend-bench/actions/workflows/bench.yml)
+
+**Latest results from CI** (Linux and macOS, on every push to `main`): <https://aseyboldt.github.io/llvm-backend-bench/>
+
 Compile time and log-density-gradient speed of the experimental LLVM backend of
 PyTensor ([pymc-devs/pytensor#2626](https://github.com/pymc-devs/pytensor/pull/2626)),
 compared with PyTensor's numba and JAX backends, Stan (through BridgeStan) and
@@ -177,8 +181,13 @@ To benchmark a local checkout of PyTensor instead of the pinned commit, replace 
 `{ path = "../pytensor", editable = true }` and
 `{ path = "../pytensor/rust/pytensor-llvm", editable = true }`.
 
-Other platforms: add them to `platforms` in `pixi.toml`. On macOS `bench.run` tells
-Stan's makefile the compiler is clang; Windows would need more work in
+`.github/workflows/bench.yml` runs the benchmark on GitHub's Linux and macOS runners
+on every push and uploads the results directory; for `main` it also publishes
+the reports to GitHub Pages (linked at the top).
+
+`pixi.toml` covers linux-64 and osx-arm64. On macOS the compiler is the system's
+(Xcode command line tools), `bench.run` tells Stan's makefile it is clang, and
+JAX_SERIAL is skipped (pinning a process to one core needs Linux). Windows would need more work in
 `bench/run.py` (Stan's build) and isn't expected to run as is.
 
 ## Layout

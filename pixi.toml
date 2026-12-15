@@ -3,7 +3,7 @@ name = "llvm-backend-bench"
 description = "Benchmarks of PyTensor's LLVM backend (pymc-devs/pytensor#2626) against numba, JAX, Stan and stanli"
 channels = ["conda-forge"]
 # only tested on linux-64; other platforms may work (see the README)
-platforms = ["linux-64"]
+platforms = ["linux-64", "osx-arm64"]
 
 [tasks]
 setup = { cmd = "python -m bench.setup_vendor", description = "fetch the model catalogue and BridgeStan, build BridgeStan" }
@@ -15,7 +15,6 @@ python = "3.13.*"
 pip = "*"
 git = "*"
 # to build pytensor-llvm (Rust + LLVM 23.1)
-compilers = "*"
 rust = ">=1.85"
 maturin = ">=1.5"
 llvmdev = "23.1.*"
@@ -27,8 +26,14 @@ libffi = "*"
 ncurses = "*"
 # backends
 numba = "0.68.*"
-cmdstan = "2.40.*"   # for stanc; BridgeStan's sources come from `pixi run setup`
 make = "*"
+curl = "*"   # BridgeStan's makefile downloads stanc with it
+
+# C/C++ compilers (pytensor-llvm's build, BridgeStan, stanli, PyTensor's C backend).
+# On macOS the system's (Xcode command line tools) is used: conda-forge's `compilers`
+# pins an older clang than llvmdev 23.1 allows.
+[target.linux-64.dependencies]
+compilers = "*"
 
 [pypi-dependencies]
 # the LLVM backend: the head of pymc-devs/pytensor#2626 at the time of the benchmark

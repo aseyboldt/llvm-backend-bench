@@ -1,9 +1,9 @@
 """Fetch what the benchmark needs besides the pixi environment, into vendor/:
 
 * the PyMC model catalogue (the PyMC models and their data), at a pinned commit;
-* BridgeStan's sources with Stan and Stan Math, at a pinned commit, given the stanc of
-  the environment's CmdStan, and built once (its own objects and TBB), so that a
-  model's compile time in the benchmark is the model alone.
+* BridgeStan's sources with Stan and Stan Math, at a pinned commit, built once (its
+  own objects and TBB, and its makefile downloads the stanc it pins, v2.40.0), so
+  that a model's compile time in the benchmark is the model alone.
 
     python -m bench.setup_vendor
 """
@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
@@ -43,17 +42,6 @@ def checkout(url: str, commit: str, path: Path, submodules=False):
     print(f"{path.relative_to(VENDOR.parent)}: {commit[:12]}")
 
 
-def stanc() -> Path:
-    prefix = Path(os.environ.get("CONDA_PREFIX", sys.prefix))
-    for candidate in (
-        prefix / "bin" / "cmdstan" / "bin" / "stanc",
-        prefix / "Library" / "bin" / "cmdstan" / "bin" / "stanc.exe",
-    ):
-        if candidate.exists():
-            return candidate
-    raise SystemExit("no stanc in the environment: is cmdstan installed (pixi install)?")
-
-
 def build_bridgestan():
     import bridgestan as bs
 
@@ -73,11 +61,6 @@ def main():
     VENDOR.mkdir(exist_ok=True)
     checkout(CATALOGUE_URL, CATALOGUE_COMMIT, CATALOGUE)
     checkout(BRIDGESTAN_URL, BRIDGESTAN_COMMIT, BRIDGESTAN, submodules=True)
-    link = BRIDGESTAN / "bin" / stanc().name
-    link.parent.mkdir(exist_ok=True)
-    if link.is_symlink() or link.exists():
-        link.unlink()
-    link.symlink_to(stanc())
     build_bridgestan()
     print("ready: `pixi run bench`")
 
