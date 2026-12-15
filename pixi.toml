@@ -14,8 +14,7 @@ report = { cmd = "python -m bench.report", description = "summarize a results di
 python = "3.13.*"
 pip = "*"
 git = "*"
-# to build pytensor-llvm (Rust + LLVM 23.1)
-rust = ">=1.85"
+# to build pytensor-llvm (Rust + LLVM 23.1; Rust from conda only on Linux, see below)
 maturin = ">=1.5"
 llvmdev = "23.1.*"
 libllvm23 = "*"
@@ -31,9 +30,13 @@ curl = "*"   # BridgeStan's makefile downloads stanc with it
 
 # C/C++ compilers (pytensor-llvm's build, BridgeStan, stanli, PyTensor's C backend).
 # On macOS the system's (Xcode command line tools) is used: conda-forge's `compilers`
-# pins an older clang than llvmdev 23.1 allows.
+# pins an older clang than llvmdev 23.1 allows. Rust likewise comes from rustup there.
 [target.linux-64.dependencies]
 compilers = "*"
+# On macOS Rust comes from rustup (>= 1.85 on the PATH): conda-forge's rust there
+# ships its own LLVM as lib/libLLVM.dylib, the same file as llvmdev's libLLVM.dylib,
+# and with llvmdev's in its place rustc crashes (SIGSEGV loading its LLVM targets)
+rust = ">=1.85"
 
 [pypi-dependencies]
 # the LLVM backend: the head of pymc-devs/pytensor#2626 at the time of the benchmark

@@ -145,7 +145,6 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/ca-certificates-2026.11.20-hbd8a1cb_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/pip-26.3.1-pyh145f28c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/python_abi-3.13-9_cp313.conda
-      - conda: https://conda.anaconda.org/conda-forge/noarch/rust-std-aarch64-apple-darwin-1.100.1-h4899003_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tomli-2.5.0-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/_openmp_mutex-4.5-8_kmp_llvm.conda
@@ -197,7 +196,6 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/perl-5.44.0-1_hb001647_perl5.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/python-3.13.18-h7ab1b9b_101_cp313.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/readline-8.3-hf868849_2.conda
-      - conda: https://conda.anaconda.org/conda-forge/osx-arm64/rust-1.100.1-hdba5ebf_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/tk-8.6.13-hbeba79b_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zlib-1.3.2-hd9a3630_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.6.0-hc9dc16f_0.conda
@@ -1420,19 +1418,6 @@ packages:
   run_exports: {}
   size: 6769
   timestamp: 1788302828005
-- conda: https://conda.anaconda.org/conda-forge/noarch/rust-std-aarch64-apple-darwin-1.100.1-h4899003_1.conda
-  sha256: f5879af18aff1685302bf8cad08a289cf23ad8ecd05e6ede7322219ba4e5bfb9
-  md5: ff29cff3c8a98e937675a7b0b03517dd
-  depends:
-  - __unix
-  constrains:
-  - rust >=1.100.1,<1.100.2.0a0
-  license: MIT
-  license_family: MIT
-  purls: []
-  run_exports: {}
-  size: 40203690
-  timestamp: 1796795906524
 - conda: https://conda.anaconda.org/conda-forge/noarch/rust-std-x86_64-unknown-linux-gnu-1.100.1-h480d76f_0.conda
   sha256: f45db161af8ce8e7867e6a76a05f3da9dcde7e20a30825f7a2ea2b3c5a12e9f0
   md5: f02be1282c993657fd59fb6f37e58eff
@@ -2269,17 +2254,6 @@ packages:
     - readline >=8.3,<9.0a0
   size: 344074
   timestamp: 1796991326119
-- conda: https://conda.anaconda.org/conda-forge/osx-arm64/rust-1.100.1-hdba5ebf_1.conda
-  sha256: d31e14b7a6624778a1a56ba2ecc3409c10c8d50cc86a16892843b2295f90880f
-  md5: 801762a3d9c12f73af6ef11e15870079
-  depends:
-  - rust-std-aarch64-apple-darwin ==1.100.1 h4899003_1
-  license: MIT
-  license_family: MIT
-  purls: []
-  run_exports: {}
-  size: 124390022
-  timestamp: 1796795906524
 - conda: https://conda.anaconda.org/conda-forge/osx-arm64/tk-8.6.13-hbeba79b_4.conda
   sha256: 857d89087ae7f2c328cf256728affcb7343031a148b4af847334d248a9cf564c
   md5: 90a01bf394d1c594e0eb9258f967d828

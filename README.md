@@ -185,8 +185,9 @@ To benchmark a local checkout of PyTensor instead of the pinned commit, replace 
 on every push and uploads the results directory; for `main` it also publishes
 the reports to GitHub Pages (linked at the top).
 
-`pixi.toml` covers linux-64 and osx-arm64. On macOS the compiler is the system's
-(Xcode command line tools), `bench.run` tells Stan's makefile it is clang, and
+`pixi.toml` covers linux-64 and osx-arm64. On macOS the C compiler is the system's
+(Xcode command line tools) and Rust comes from [rustup](https://rustup.rs) (conda-forge's
+Rust and LLVM 23 both install `lib/libLLVM.dylib` there, and rustc crashes on the wrong one), `bench.run` tells Stan's makefile it is clang, and
 JAX_SERIAL is skipped (pinning a process to one core needs Linux). Windows would need more work in
 `bench/run.py` (Stan's build) and isn't expected to run as is.
 
