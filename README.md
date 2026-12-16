@@ -190,16 +190,3 @@ the reports to GitHub Pages (linked at the top).
 Rust and LLVM 23 both install `lib/libLLVM.dylib` there, and rustc crashes on the wrong one), `bench.run` tells Stan's makefile it is clang, and
 JAX_SERIAL is skipped (pinning a process to one core needs Linux). Windows would need more work in
 `bench/run.py` (Stan's build) and isn't expected to run as is.
-
-## Layout
-
-```
-stan/                 the 40 Stan programs
-bench/models.py       the models: catalogue module, Stan program, data and parameter mapping
-bench/worker.py       one model, one backend, one JSON line
-bench/run.py          runs the workers, fresh caches and environment for each
-bench/report.py       markdown summary of a results directory
-bench/report_html.py  the same as HTML, with plots
-bench/setup_vendor.py fetches the catalogue and BridgeStan at pinned commits
-results/              results of past runs
-```
